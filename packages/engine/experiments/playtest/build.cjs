@@ -130,14 +130,13 @@ files['70-loop-share-boot.js'] = patch(
   `\n$('modeChip').textContent='Playtest \\u00b7 spread: '+SPREAD;
 {const sg=$('segSpread');[...sg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SPREAD)));
  {const sh=$('bSheet'),btn={club:$('bClub'),spin:$('bSpin'),shape:$('bShape')},T={club:'Club',spin:'Spin',shape:'Shape'};
-  const close=()=>{sh.hidden=true;for(const k in btn)btn[k].setAttribute('aria-expanded','false');};
-  const open=k=>{if(state.phase!=='aim')return;if(!sh.hidden&&sh.dataset.k===k){close();return;}sh.dataset.k=k;$('bSheetT').textContent=T[k];sh.hidden=false;
+  const close=()=>{sh.hidden=true;document.body.classList.remove('bopen');for(const k in btn)btn[k].setAttribute('aria-expanded','false');};
+  const open=k=>{if(state.phase!=='aim')return;if(!sh.hidden&&sh.dataset.k===k){close();return;}sh.dataset.k=k;$('bSheetT').textContent=T[k];sh.hidden=false;document.body.classList.add('bopen');
     for(const j in btn)btn[j].setAttribute('aria-expanded',String(j===k));
-    if(k==='club'){const rl=$('clubs'),on=rl.querySelector('.club[aria-pressed="true"]');if(on)rl.scrollLeft=on.offsetLeft-(rl.clientWidth-on.offsetWidth)/2;}
-    requestAnimationFrame(resize);};
+    if(k==='club'){const rl=$('clubs'),on=rl.querySelector('.club[aria-pressed="true"]');if(on)rl.scrollLeft=on.offsetLeft-(rl.clientWidth-on.offsetWidth)/2;}};
   for(const k in btn)btn[k].addEventListener('click',()=>open(k));
-  $('bDone').addEventListener('click',()=>{close();requestAnimationFrame(resize);});
-  sh.addEventListener('click',e=>{if(e.target.closest('[data-k] button')){setTimeout(()=>{close();refresh();requestAnimationFrame(resize);},120);}});
+  $('bDone').addEventListener('click',()=>{close();});
+  sh.addEventListener('click',e=>{if(e.target.closest('[data-k] button')){setTimeout(()=>{close();refresh();},120);}});
   $('shoot').addEventListener('click',close,true);}
  if(SPREAD!=='off'&&SCOREMODE==='decision')$('rLbl').textContent='Decision score';
  {const sm=$('segScore');[...sm.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SCOREMODE)));
@@ -193,7 +192,10 @@ const B_CSS = `
 .bsum>button[aria-expanded="true"]{background:var(--chipOn);color:var(--chipOnInk);border-color:transparent}
 .bsum>button[aria-expanded="true"] .lbl,.bsum>button[aria-expanded="true"] .bsub{color:inherit;opacity:.75}
 .bsum>.shoot{min-height:56px;width:100%;max-width:none;margin:0}
-.bsheet{display:grid;gap:8px;padding:2px 0 10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+#pick{position:relative}
+.bsheet{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:grid;gap:8px;padding:10px 12px 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:auto}
+.bsheet[hidden]{display:none}
+.bopen #dirM,.bopen #windM{visibility:hidden}
 .bhead{display:flex;justify-content:space-between;align-items:center}
 .bdone{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--ink)}
 .bsheet>[data-k]{display:none}
