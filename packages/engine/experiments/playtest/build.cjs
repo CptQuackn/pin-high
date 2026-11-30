@@ -53,6 +53,22 @@ engine = patch(engine, 'hazOf(sel,aim,Z0)', 'hazOf(sel,aim,ZA)');
 engine = patch(engine, 'hazOf(best.sel,best.aim,Z0)', 'hazOf(best.sel,best.aim,ZA)');
 
 const files = {};
+
+/* shape vs wind, from the ball-flight sim (experiments/flight-sim.mjs, fitted to TrackMan PGA Tour iron averages;
+   derived, not measured). Wind drift size (0.35%/mph) is unchanged by Keven's choice.
+   - drift: a shape changes crosswind drift by only ~0.7% per step (7i: draw 13.93 yd, neutral 14.03 at 10 mph)
+   - carry: curving into a crosswind costs ~0.077% of distance per step per mph, riding it gains the same
+   - landing: sideways ball speed / forward speed = .096 per shape step + .023 per mph of crosswind (5i-PW range
+     .095-.097 and .022-.026); the ball keeps that sideways speed when it releases
+   - no shape change to roll, backspin bite, landing angle or apex (sim: < 0.5 deg landing change in calm air) */
+engine = patch(engine, 'const sf=1+.15*ls*Math.sign(cross)', 'const sf=1+.007*ls*Math.sign(cross)');
+engine = patch(engine, 'carry=Math.min(need,c.y*MAXSW)/YD,land=carry/wf;', 'carry=Math.min(need,c.y*MAXSW)/YD,land=carry/wf+.00077*ls*cross*dist;');
+engine = patch(engine, 'return {ux,uz,rx,rz,dist,carry,land,wf,drift,wdrift,curve,head,cross,swing,', 'return {ux,uz,rx,rz,dist,carry,land,wf,drift,wdrift,curve,head,cross,ls,swing,');
+engine = patch(
+  engine,
+  'const v=(c.rel*sp.m*fr*(1-.12*sh.s)-c.back*sp.b*bk*(1+.12*sh.s))*Math.sqrt(FRM),lat=(.35*sh.s*handSign(sel)-1.5*cs)*Math.sqrt(FRM);',
+  'const g0=geom(sel,{x:L.x,z:L.z}),v=(c.rel*sp.m*fr-c.back*sp.b*bk)*Math.sqrt(FRM),lat=((.096*g0.ls+.023*g0.cross)*c.rel*sp.m*fr-1.5*cs)*Math.sqrt(FRM);',
+);
 for (const f of fs.readdirSync(path.join(src, 'js')).sort()) if (f !== '00-engine.js') files[f] = read('js/' + f);
 
 // no sound: every effect goes through ctx(), so it never creates an audio context. The menu switch keeps
@@ -107,6 +123,13 @@ files['40-shot-flight.js'] = patch(
   files['40-shot-flight.js'],
   'function planShot(sel,aim){\n  const g=geom(sel,aim),L=landFrom(g,aim,0,0)',
   'function planShot(sel,aim,rnd){\n  const g=geom(sel,aim),L=rnd?landFrom(g,aim,gauss(Math.random),gauss(Math.random)):landFrom(g,aim,0,0)',
+);
+files['40-shot-flight.js'] = patch(files['40-shot-flight.js'], 'apexK=spinK*(1+.08*shs);', 'apexK=spinK;');
+files['40-shot-flight.js'] = patch(files['40-shot-flight.js'], 'Math.tan(cl.ld*(1+.06*shs)*Math.PI/180)', 'Math.tan(cl.ld*Math.PI/180)');
+files['60-result-scoring.js'] = patch(
+  files['60-result-scoring.js'],
+  "const k=Math.round(15*SHAPE[sel.shape].s*handSign(sel)*Math.sign(g.cross));if(g.cross&&k)t+=', '+(k<0?'holding':'adding')+' '+Math.abs(k)+'% to the wind push';t+='.';",
+  "if(Math.abs(g.cross)>=1&&g.ls)t+=g.ls*g.cross<0?', curving into the wind so it landed straighter':', riding the wind so it kicked sideways on landing';t+='.';",
 );
 let res = files['60-result-scoring.js'];
 res = patch(res, 'const P=planShot(sel,aim);', 'const P=planShot(sel,aim,true);');

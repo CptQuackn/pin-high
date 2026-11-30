@@ -71,3 +71,6 @@ Findings, 10 mph pure crosswind:
 - Drift itself: ~0.83% of distance per mph vs the game's 0.35% placeholder (uniform-wind upper bound).
 - In calm air shape barely changes landing angle (< 0.5 deg) with spin held fixed, so the game's +/-12% roll and
   +/-6% landing angle per step are not supported by this model.
+Applied to the playtest (Keven chose "shape changes only", 2026-11-30): drift hold 15% -> 0.7% per step, carry
++/-0.077% of distance per step per mph of crosswind, sideways landing speed ratio .096 per step + .023 per mph
+carried into the roll, shape roll/bite/landing-angle/apex changes removed. Drift size kept at 0.35%/mph.
