@@ -64,6 +64,30 @@ files['20-camera-aim.js'] = patch(
   `if(!ft.innerHTML&&SPREAD!=='off')ft.innerHTML='Swing <em>'+Math.round(g.swing*100)+'%</em> &middot; typical miss &plusmn;'+Math.round(g.sa*FT)+' ft long/short, &plusmn;'+Math.round(g.sl*FT)+' ft left/right';ft.hidden=!ft.innerHTML;`,
 );
 
+// the spread ring: v118 computes it (75% of swings land inside) but never shows it. Show it while aiming,
+// with a faint fill, so it visibly grows and shrinks with the swing.
+files['10-state-scene.js'] = patch(
+  files['10-state-scene.js'],
+  'scene.add(ell);',
+  `scene.add(ell);
+const ellFillGeo=new THREE.BufferGeometry();ellFillGeo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array((ELL+1)*3),3));
+{const ix=[];for(let i=0;i<ELL;i++)ix.push(ELL,i,(i+1)%ELL);ellFillGeo.setIndex(ix);}
+const ellFill=new THREE.Mesh(ellFillGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));
+ellFill.renderOrder=4;ellFill.frustumCulled=false;ellFill.visible=false;scene.add(ellFill);`,
+);
+files['20-camera-aim.js'] = patch(
+  files['20-camera-aim.js'],
+  '  ellGeo.attributes.position.needsUpdate=true;',
+  `  ellGeo.attributes.position.needsUpdate=true;
+  {const fa=ellFillGeo.attributes.position.array;fa.set(arr.subarray(0,ELL*3));fa[ELL*3]=cx;fa[ELL*3+1]=yTop(cx,cz)+.07;fa[ELL*3+2]=cz;ellFillGeo.attributes.position.needsUpdate=true;}
+  ell.visible=ellFill.visible=SPREAD!=='off'&&state.phase==='aim';`,
+);
+files['60-result-scoring.js'] = patch(
+  files['60-result-scoring.js'],
+  "state.phase='flight';aimLine.visible=false;",
+  "state.phase='flight';aimLine.visible=false;ell.visible=ellFill.visible=false;",
+);
+
 // the real shot is one random sample from the spread; the best-shot ring and replays stay at the centre
 files['40-shot-flight.js'] = patch(
   files['40-shot-flight.js'],
