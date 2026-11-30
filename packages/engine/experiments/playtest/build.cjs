@@ -260,6 +260,7 @@ const B_CSS = `
 .bsum>button[aria-expanded="true"] .lbl,.bsum>button[aria-expanded="true"] .bsub{color:inherit;opacity:.75}
 .bsum>.shoot{min-height:56px;width:100%;max-width:none;margin:0}
 #hint{display:none!important}
+#wait{display:none!important}
 #dirM{display:none!important}
 #windM{right:max(16px,env(safe-area-inset-right,0px))!important}
 #pick{position:relative}
