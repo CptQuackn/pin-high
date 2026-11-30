@@ -58,12 +58,12 @@ files['50-sfx-fx.js'] = patch(files['50-sfx-fx.js'], 'function ctx(){if(!on)retu
 files['10-state-scene.js'] = patch(files['10-state-scene.js'], 'practice:custom,', 'practice:true,');
 files['10-state-scene.js'] = patch(files['10-state-scene.js'], 'if(!custom){try{saved=', 'if(false){try{saved=');
 
-// the aim readout: swing % and the size of the typical miss
+// the aim readout: swing % (the spread ring shows the miss)
 const aim = files['20-camera-aim.js'];
 files['20-camera-aim.js'] = patch(
   patch(patch(aim, 'g.sw0>1', 'g.sw0>MAXSW', 2), 'sw>=.75&&sw<=1', 'sw>=MINSW&&sw<=MAXSW'),
   'ft.hidden=!ft.innerHTML;',
-  `if(!ft.innerHTML&&SPREAD!=='off')ft.innerHTML='Swing <em>'+Math.round(g.swing*100)+'%</em> &middot; typical miss &plusmn;'+Math.round(g.sa*FT)+' ft long/short, &plusmn;'+Math.round(g.sl*FT)+' ft left/right';ft.hidden=!ft.innerHTML;`,
+  `if(!ft.innerHTML&&SPREAD!=='off')ft.innerHTML='Swing <em>'+Math.round(g.swing*100)+'%</em>';ft.hidden=!ft.innerHTML;`,
 );
 
 // the spread ring: v118 computes it (75% of swings land inside) but never shows it. Show it while aiming,
