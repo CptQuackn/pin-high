@@ -20,7 +20,7 @@ averaged, not lab data for this game.
 - Draw/fade size: curve (4.5% of distance per step), bow (0.75 of the curve, max 14 m), roll +/-12% per step, apex +/-8%, landing angle +/-6% per step.
 - Cup capture rule (about 4 mph at the centre) and the friction/slope integration constants.
 - Wind distribution `5+15*r^1.5`.
-- Score curve shape and tier thresholds.
+- Score curve shape and tier thresholds. (Playtest 2026-11-30: linear, best shot = 1000, water = 0, Keven's choice; tiers not retuned.)
 - `rel`/`back` per club are hand-tuned fits to the roll targets above.
 
 ## Not found

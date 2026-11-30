@@ -30,6 +30,8 @@ let SPREAD=(function(){try{const v=localStorage.getItem('pinhigh:spread');return
 const MAXSW=SPREAD==='swing'?1.1:1,MINSW=SPREAD==='swing'?.7:.8;
 const ZA=SPREAD==='off'?{g1:[0],g2:[0]}:makeZ(8,4242); /* the samples every score is averaged over */
 let SCOREMODE=(function(){try{return localStorage.getItem('pinhigh:scoremode')==='decision'?'decision':'blend';}catch(e){return 'blend';}})();
+/* Keven 2026-11-30: linear from the best shot (1000) to a ball in the water (0), in expected strokes */
+function linScore(cost,best){const span=Math.max(.5,WATER_EV-best);return Math.round(clamp(1000*(1-cost/span),0,1000));}
 function scoreMix(dec,ball){return SPREAD==='off'||SCOREMODE==='decision'?dec:Math.round(.5*dec+.5*ball);}
 function spreadK(swing,df){return SPREAD==='off'?0:SPREAD==='flat'?.5*df:swing<1?.25+3*(1-swing):.25+10*(swing-1);}`,
 );
@@ -155,7 +157,7 @@ function luckText(dec,ball){const d=ball-dec;return d<-.15?'Lucky bounce: this d
 res = patch(
   res,
   'total=totalScore(+cost.toFixed(2),+avgCost.toFixed(2));',
-  'total=state.outcome.s===\'water\'?0:scoreMix(totalScore(+cost.toFixed(2),+avgCost.toFixed(2)),totalScore(+Math.max(0,evOf(state.outcome)-res.pro.ev2).toFixed(2),+avgCost.toFixed(2)));',
+  'total=state.outcome.s===\'water\'?0:scoreMix(linScore(cost,res.pro.ev2),linScore(Math.max(0,evOf(state.outcome)-res.pro.ev2),res.pro.ev2));',
 );
 // result line: say when the ball sits in the collar, and give the real drop speed for the line it took
 res = patch(
