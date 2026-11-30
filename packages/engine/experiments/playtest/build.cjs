@@ -130,8 +130,9 @@ files['70-loop-share-boot.js'] = patch(
   `\n$('modeChip').textContent='Playtest \\u00b7 spread: '+SPREAD;
 {const sg=$('segSpread');[...sg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SPREAD)));
  {const sh=$('bSheet'),btn={club:$('bClub'),spin:$('bSpin'),shape:$('bShape')},T={club:'Club',spin:'Spin',shape:'Shape'};
-  const close=()=>{sh.hidden=true;document.body.classList.remove('bopen');for(const k in btn)btn[k].setAttribute('aria-expanded','false');};
-  const open=k=>{if(state.phase!=='aim')return;if(!sh.hidden&&sh.dataset.k===k){close();return;}sh.dataset.k=k;$('bSheetT').textContent=T[k];sh.hidden=false;document.body.classList.add('bopen');
+  const badges=()=>{if(innerWidth>=700)return;const top=(sh.hidden?$('dock'):sh).getBoundingClientRect().top;for(const dm of [$('dirM'),$('windM')])dm.style.bottom=Math.round(innerHeight-top+6)+'px';};
+  const close=()=>{sh.hidden=true;badges();for(const k in btn)btn[k].setAttribute('aria-expanded','false');};
+  const open=k=>{if(state.phase!=='aim')return;if(!sh.hidden&&sh.dataset.k===k){close();return;}sh.dataset.k=k;$('bSheetT').textContent=T[k];sh.hidden=false;badges();
     for(const j in btn)btn[j].setAttribute('aria-expanded',String(j===k));
     if(k==='club'){const rl=$('clubs'),on=rl.querySelector('.club[aria-pressed="true"]');if(on)rl.scrollLeft=on.offsetLeft-(rl.clientWidth-on.offsetWidth)/2;}};
   for(const k in btn)btn[k].addEventListener('click',()=>open(k));
@@ -195,7 +196,6 @@ const B_CSS = `
 #pick{position:relative}
 .bsheet{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:grid;gap:8px;padding:10px 12px 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:auto}
 .bsheet[hidden]{display:none}
-.bopen #dirM,.bopen #windM{visibility:hidden}
 .bhead{display:flex;justify-content:space-between;align-items:center}
 .bdone{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--ink)}
 .bsheet>[data-k]{display:none}
