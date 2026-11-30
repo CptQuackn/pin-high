@@ -100,8 +100,12 @@ res = patch(res, 'Z0', 'ZA', 2);
 res = patch(
   res,
   "$('rCost').textContent=cmpText(cost,avgCost);",
-  "$('rCost').textContent=cmpText(cost,avgCost)+(SPREAD!=='off'?' \\u00b7 Scored on the average of 8 swings with your decision, not on this one ball':'');",
+  "$('rCost').textContent=SPREAD==='off'?cmpText(cost,avgCost):luckText(res.mine,evOf(state.outcome));",
 );
+res += `
+/* one short line on luck: how this ball compares with what the decision gets on average (in strokes) */
+function luckText(dec,ball){const d=ball-dec;return d<-.15?'Lucky bounce: this decision usually finishes worse':d>.15?'Unlucky bounce: this decision usually finishes better':'';}
+`;
 files['60-result-scoring.js'] = res;
 
 files['70-loop-share-boot.js'] = patch(
@@ -110,6 +114,7 @@ files['70-loop-share-boot.js'] = patch(
   '  requestAnimationFrame(frame);\n' +
   `\n$('modeChip').textContent='Playtest \\u00b7 spread: '+SPREAD;
 {const sg=$('segSpread');[...sg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SPREAD)));
+ if(SPREAD!=='off')$('rLbl').textContent='Decision score';
  sg.addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v||v===SPREAD)return;try{localStorage.setItem('pinhigh:spread',v);}catch(err){}location.reload();});}\n})();\n})();`,
 );
 
@@ -121,6 +126,7 @@ body = patch(
 );
 body = patch(body, '<div class="mrow"><span>Sound</span>', '<div class="mrow"><span>Vibration</span>');
 body = patch(body, 'aria-label="Sound effects"', 'aria-label="Vibration"');
+body = patch(body, '<span class="k">Score</span>', '<span class="k" id="rLbl">Score</span>');
 const head = patch(read('head.html'), '<title>Pin High</title>', '<title>Pin High playtest</title>');
 
 const THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
@@ -130,6 +136,7 @@ const html =
   head +
   '<style>\n' +
   read('style.css') +
+  '#rNext,#rHaz{display:none!important}\n' +
   '</style>\n</head>\n<body>\n' +
   body +
   '<script src="' +
@@ -142,7 +149,7 @@ const html =
 
 // the same page without its own skeleton, for hosts that wrap it (as legacy dist/artifact.html)
 const scripts = html.slice(html.indexOf('<script src='), html.indexOf('</body>'));
-const artifact = head + '<style>\n' + read('style.css') + '</style>\n' + body + scripts;
+const artifact = head + '<style>\n' + read('style.css') + '#rNext,#rHaz{display:none!important}\n</style>\n' + body + scripts;
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/artifact.html'), artifact);
 const out = path.join(__dirname, 'dist/index.html');
