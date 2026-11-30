@@ -29,6 +29,8 @@ engine = patch(
 let SPREAD=(function(){try{const v=localStorage.getItem('pinhigh:spread');return v==='off'||v==='flat'||v==='swing'?v:'swing';}catch(e){return 'swing';}})();
 const MAXSW=SPREAD==='swing'?1.1:1,MINSW=SPREAD==='swing'?.7:.8;
 const ZA=SPREAD==='off'?{g1:[0],g2:[0]}:makeZ(8,4242); /* the samples every score is averaged over */
+let SCOREMODE=(function(){try{return localStorage.getItem('pinhigh:scoremode')==='decision'?'decision':'blend';}catch(e){return 'blend';}})();
+function scoreMix(dec,ball){return SPREAD==='off'||SCOREMODE==='decision'?dec:Math.round(.7*dec+.3*ball);}
 function spreadK(swing,df){return SPREAD==='off'?0:SPREAD==='flat'?.5*df:.25+5*Math.abs(swing-1);}`,
 );
 engine = patch(engine, 'carry=Math.min(need,c.y)/YD', 'carry=Math.min(need,c.y*MAXSW)/YD');
@@ -106,6 +108,12 @@ res += `
 /* one short line on luck: how this ball compares with what the decision gets on average (in strokes) */
 function luckText(dec,ball){const d=ball-dec;return d<-.15?'Lucky bounce: this decision usually finishes worse':d>.15?'Unlucky bounce: this decision usually finishes better':'';}
 `;
+// blend mode: 70% the decision's score, 30% the score of where this ball actually finished
+res = patch(
+  res,
+  'total=totalScore(+cost.toFixed(2),+avgCost.toFixed(2));',
+  'total=scoreMix(totalScore(+cost.toFixed(2),+avgCost.toFixed(2)),totalScore(+Math.max(0,evOf(state.outcome)-res.pro.ev2).toFixed(2),+avgCost.toFixed(2)));',
+);
 files['60-result-scoring.js'] = res;
 
 files['70-loop-share-boot.js'] = patch(
@@ -114,7 +122,9 @@ files['70-loop-share-boot.js'] = patch(
   '  requestAnimationFrame(frame);\n' +
   `\n$('modeChip').textContent='Playtest \\u00b7 spread: '+SPREAD;
 {const sg=$('segSpread');[...sg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SPREAD)));
- if(SPREAD!=='off')$('rLbl').textContent='Decision score';
+ if(SPREAD!=='off'&&SCOREMODE==='decision')$('rLbl').textContent='Decision score';
+ {const sm=$('segScore');[...sm.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SCOREMODE)));
+  sm.addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v||v===SCOREMODE)return;try{localStorage.setItem('pinhigh:scoremode',v);}catch(err){}location.reload();});}
  sg.addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v||v===SPREAD)return;try{localStorage.setItem('pinhigh:spread',v);}catch(err){}location.reload();});}\n})();\n})();`,
 );
 
@@ -122,7 +132,7 @@ let body = read('body.html');
 body = patch(
   body,
   '<div class="mrow"><span>You play</span>',
-  '<div class="mrow"><span>Spread</span><div class="seg" id="segSpread" role="group" aria-label="Shot spread"><button data-v="off">Off</button><button data-v="flat">Flat</button><button data-v="swing">Swing</button></div></div>\n        <div class="mrow"><span>You play</span>',
+  '<div class="mrow"><span>Spread</span><div class="seg" id="segSpread" role="group" aria-label="Shot spread"><button data-v="off">Off</button><button data-v="flat">Flat</button><button data-v="swing">Swing</button></div></div>\n        <div class="mrow"><span>Score</span><div class="seg" id="segScore" role="group" aria-label="Score"><button data-v="blend">Blend</button><button data-v="decision">Decision</button></div></div>\n        <div class="mrow"><span>You play</span>',
 );
 body = patch(body, '<div class="mrow"><span>Sound</span>', '<div class="mrow"><span>Vibration</span>');
 body = patch(body, 'aria-label="Sound effects"', 'aria-label="Vibration"');
