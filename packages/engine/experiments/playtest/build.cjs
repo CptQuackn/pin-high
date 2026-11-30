@@ -157,7 +157,7 @@ function luckText(dec,ball){const d=ball-dec;return d<-.15?'Lucky bounce: this d
 res = patch(
   res,
   'total=totalScore(+cost.toFixed(2),+avgCost.toFixed(2));',
-  'total=state.outcome.s===\'water\'?0:scoreMix(linScore(cost,res.pro.ev2),linScore(Math.max(0,evOf(state.outcome)-res.pro.ev2),res.pro.ev2));',
+  'total=state.outcome.s===\'water\'?0:state.outcome.s===\'holed\'?1000:scoreMix(linScore(cost,res.pro.ev2),linScore(Math.max(0,evOf(state.outcome)-res.pro.ev2),res.pro.ev2));',
 );
 // result line: say when the ball sits in the collar, and give the real drop speed for the line it took
 res = patch(

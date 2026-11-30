@@ -74,4 +74,5 @@ Findings, 10 mph pure crosswind:
 Applied to the playtest (Keven chose "shape changes only", 2026-11-30): drift hold 15% -> 0.7% per step, carry
 +/-0.077% of distance per step per mph of crosswind, sideways landing speed ratio .096 per step + .023 per mph
 carried into the roll, shape roll/bite/landing-angle/apex changes removed. Drift size kept at 0.35%/mph.
+- Holed out = 1000, water = 0 (playtest, Keven 2026-11-30): the outcome overrides the blend at both ends.
 - Lip rule (playtest): a ball that stops within the bevel ring (1.25 x cup radius) drops. Game-feel rule, not sourced.
