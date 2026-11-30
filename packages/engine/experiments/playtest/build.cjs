@@ -69,6 +69,14 @@ engine = patch(
   'const v=(c.rel*sp.m*fr*(1-.12*sh.s)-c.back*sp.b*bk*(1+.12*sh.s))*Math.sqrt(FRM),lat=(.35*sh.s*handSign(sel)-1.5*cs)*Math.sqrt(FRM);',
   'const g0=geom(sel,{x:L.x,z:L.z}),v=(c.rel*sp.m*fr-c.back*sp.b*bk)*Math.sqrt(FRM),lat=((.096*g0.ls+.023*g0.cross)*c.rel*sp.m*fr-1.5*cs)*Math.sqrt(FRM);',
 );
+/* a ball that stops inside the bevel ring (1.25 x cup radius) drops. Before, friction could beat the bevel's pull at
+   1.03-1.25 R and the ball sat "on the lip" while its 0.22 m sprite visibly overlapped the hole (about 1 in 400
+   near-misses in a 12,000-putt test). Game-feel rule, not sourced. */
+engine = patch(
+  engine,
+  'if(Math.hypot(ax,az)<=af){vx=0;vz=0;break;}',
+  'if(Math.hypot(ax,az)<=af){if(Math.hypot(x-pin.x,z-pin.z)<BEV){if(rec)rec.push(pin.x,pin.z);return {s:\'holed\',x:pin.x,z:pin.z};}vx=0;vz=0;break;}',
+);
 for (const f of fs.readdirSync(path.join(src, 'js')).sort()) if (f !== '00-engine.js') files[f] = read('js/' + f);
 
 // no sound: every effect goes through ctx(), so it never creates an audio context. The menu switch keeps
