@@ -47,3 +47,13 @@ Not sourced (no data found):
 - Score blend 50% decision / 50% ball (was 70/30; Keven asked for ball position to count more): a design weight, not a measurable quantity.
 - `puttEV` extras (+.03 + .0025*ft, slope and danger adjustments) and the bunker formula `2.45 + .006*ft`
   (Broadie sand: 10 yd 2.47, 20 yd 2.53, so the formula runs high at longer distances).
+
+## Draw/fade size check (2026-11-30)
+- Curve 4.5% of distance per step is consistent with TrackMan's face-to-path examples
+  (https://www.trackman.com/blog/face-to-path): PGA Tour 6-iron, 183 yd carry, 2 deg face-to-path = 8 yd (4.4%),
+  5 deg = 20 yd (10.9%). So "Draw" ~ 2 deg and "Hard draw" ~ 4 deg face-to-path. Which face-to-path a deliberate
+  draw uses is a mapping choice, not sourced.
+- TrackMan spin-axis page (https://www.trackman.com/blog/spin-axis): 150 yd shot, 10 deg axis = 11 yd; 200 yd, 10 deg = 15 yd.
+  3Jack rule of thumb (2009): 0.7% of carry per degree of spin axis.
+- Still no iron data for how shape changes roll, landing angle, apex or wind drift. The only draw-vs-fade flight data
+  found is driver (TrackMan 2016). Those shape effects stay unsourced.
