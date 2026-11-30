@@ -147,7 +147,7 @@ res = patch(res, 'Z0', 'ZA', 2);
 res = patch(
   res,
   "$('rCost').textContent=cmpText(cost,avgCost);",
-  "$('rCost').textContent=SPREAD==='off'?cmpText(cost,avgCost):luckText(res.mine,evOf(state.outcome));",
+  "$('rCost').textContent=SPREAD==='off'?(cost<.015?'Matched the best shot':''):luckText(res.mine,evOf(state.outcome));",
 );
 res += `
 /* one short line on luck: how this ball compares with what the decision gets on average (in strokes) */
@@ -165,7 +165,29 @@ res = patch(
   "let sub='from the pin';\n  if(o.near){const mph=Math.round(o.near.v*2.237);sub+=o.near.d<CUPR?' \\u00b7 rolled over the hole at '+mph+' mph, too fast to drop (about 4 mph max)':' \\u00b7 caught the edge of the hole at '+mph+' mph';}",
   "let sub=H.edgeR(o.x,o.z)<CW?'from the pin \\u00b7 in the collar rough':'from the pin';\n  if(o.near){const mph=(o.near.v*2.237).toFixed(1);if(o.near.d<CUPR){const vmax=((1.75*Math.sqrt(1-(o.near.d/CUPR)**2)+.15)*2.237).toFixed(1);sub+=' \\u00b7 rolled over the hole at '+mph+' mph, needed under '+vmax+' to drop';}else sub+=' \\u00b7 grazed the hole at '+mph+' mph';}",
 );
+// no typical player (Keven 2026-11-30): drop its simulation, its row in the hazard table and its comparison text
+res = patch(
+  res,
+  'const ty=typicalShot(),avgCost=Math.max(0,evChoice(ty.sel,ty.aim,ZA)-res.pro.ev2);res.hz.avg=hazOf(ty.sel,ty.aim,ZA);',
+  'const avgCost=null;',
+);
+res = patch(res, "+row('Typical player',hz.avg||hz.best);", "+row('Best shot',hz.best);");
+res = patch(res, "if(avg==null)return cost<.015?'Matched the best shot':'';", "return cost<.015?'Matched the best shot':'';");
+res = patch(res, 'avg:+avgCost.toFixed(2)}', 'avg:null}');
+/* tiers on the linear score, set by strokes lost vs the best shot on a typical 2.6-stroke span (design choice, not sourced):
+   0.04 lost = 985 Pro line, 0.15 = 940, 0.3 = 885, 0.6 = 770, 1.0 = 615, 1.6 = 385 */
+res = patch(
+  res,
+  "const TIERS=[[985,'Pro line',3],[900,'Dialed in',3],[780,'Sharp read',3],[620,'Solid',2],[450,'Decent',2],[250,'Costly',1],[0,'Wrong read',1]];",
+  "const TIERS=[[985,'Pro line',3],[940,'Dialed in',3],[885,'Sharp read',3],[770,'Solid',2],[615,'Decent',2],[385,'Costly',1],[0,'Wrong read',1]];",
+);
 files['60-result-scoring.js'] = res;
+// share text: use the score shown on the card, not the old curve
+files['70-loop-share-boot.js'] = patch(
+  files['70-loop-share-boot.js'],
+  'total=totalScore(cost,r?r.avg:saved&&saved.avg)',
+  'total=r?r.total:saved&&saved.total',
+);
 
 files['70-loop-share-boot.js'] = patch(
   files['70-loop-share-boot.js'],
