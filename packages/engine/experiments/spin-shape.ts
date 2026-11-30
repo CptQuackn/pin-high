@@ -12,6 +12,7 @@
  */
 import {
   CLUBS,
+  CW,
   CUPR,
   evOf,
   FT,
@@ -128,7 +129,7 @@ function dispersion(disp: number, n: number): Variant {
 /* ---------- Keven's idea: no spread at a 100% swing, more spread the further the swing is from 100% ----------
    spread scale = base + k * |swing - 1|. Over-swings up to maxSwing are allowed and really fly further. */
 
-function swingDisp(k: number, base: number, maxSwing: number, n: number): Variant {
+function swingDisp(k: number, base: number, maxSwing: number, n: number, kUnder = k, collar = 0): Variant {
   const Z = makeZ(n, 4242);
   const ev = (H: Hole, c: Choice, fine: boolean) => {
     const g = geom(H, c.sel, c.aim);
@@ -136,18 +137,20 @@ function swingDisp(k: number, base: number, maxSwing: number, n: number): Varian
     const need = g.dist * YD * g.wf;
     g.carry = Math.min(need, club.y * maxSwing) / YD;
     g.land = g.carry / g.wf;
-    const scale = base + k * Math.abs(g.swing - 1);
+    const scale = g.swing < 1 ? base + kUnder * (1 - g.swing) : base + k * (g.swing - 1);
     const d = SPIN[c.sel.spin]!.d;
     g.sa = scale * 0.028 * g.carry * d;
     g.sl = scale * 0.024 * g.carry * Math.sqrt(d);
     const Zs = scale > 0 ? Z : Z0;
     let s = 0;
-    for (let i = 0; i < Zs.g1.length; i++)
-      s += evOf(H, outcomeAt(H, c.sel, landFrom(g, c.aim, Zs.g1[i]!, Zs.g2[i]!), null, fine));
+    for (let i = 0; i < Zs.g1.length; i++) {
+      const o = outcomeAt(H, c.sel, landFrom(g, c.aim, Zs.g1[i]!, Zs.g2[i]!), null, fine);
+      s += evOf(H, o) + (collar && o.s === 'green' && H.edgeR(o.x, o.z) < CW ? collar : 0);
+    }
     return s / Zs.g1.length;
   };
   return {
-    name: `swing-based spread: ${base} + ${k} x |swing - 1|, swings 70% to ${maxSwing * 100}%`,
+    name: `swing-based spread: ${base} + ${kUnder} x under-swing, ${k} x over-swing, swings 70% to ${Math.round(maxSwing * 100)}%`,
     candidates(H, spins, shapes) {
       const out: Choice[] = [];
       const S = H.S;
@@ -249,6 +252,8 @@ const variants: Record<string, Variant> = {
   swing5: swingDisp(5, 0, 1.1, 8),
   swing3: swingDisp(3, 0, 1.1, 8),
   swing5base: swingDisp(5, 0.25, 1.1, 8),
+  // playtest as of 2026-11-30: asymmetric spread (3x under, 10x over) and the Broadie collar penalty (.36)
+  asym: swingDisp(10, 0.25, 1.1, 8, 3, 0.36),
   fixed: fixedVariant('fixed carry: full swing only, spin/shape change roll only', {
     swings: [1],
     shapeCarry: 0,
@@ -290,6 +295,7 @@ const nHoles = +(args[1] ?? 40);
 const v = variants[key];
 if (!v) throw new Error('unknown variant ' + key + '; one of ' + Object.keys(variants).join(', '));
 
+const split: { shape: number; spin: number; shapeUsed: boolean }[] = [];
 const rows: { gain: number; nonstd: boolean; typCost: number; bestHoled: boolean }[] = [];
 const t0 = Date.now();
 for (let d = 0; d < nHoles; d++) {
@@ -304,6 +310,15 @@ for (let d = 0; d < nHoles; d++) {
   const ty = v.typical(H);
   const typCost = Math.max(0, v.ev(H, ty, true) - full.ev2);
   const gain = Math.max(0, plain.ev2 - full.ev2);
+  if (process.env.SPLIT) {
+    const noShape = best(H, v, ALL_SPINS, [NEU]);
+    const noSpin = best(H, v, [STD_SPIN], ALL_SHAPES);
+    split.push({
+      shape: Math.max(0, noShape!.ev2 - full.ev2),
+      spin: Math.max(0, noSpin!.ev2 - full.ev2),
+      shapeUsed: full.c.sel.shape !== NEU,
+    });
+  }
   const nonstd = full.c.sel.spin !== STD_SPIN || full.c.sel.shape !== NEU;
   const bo = outcomeAt(H, full.c.sel, landFrom(geom(H, full.c.sel, full.c.aim), full.c.aim, 0, 0), null, true);
   rows.push({ gain, nonstd, typCost, bestHoled: bo.s === 'holed' });
@@ -339,3 +354,18 @@ console.log(
     seconds: Math.round((Date.now() - t0) / 1000),
   }),
 );
+if (split.length) {
+  const m = (f: (r: (typeof split)[number]) => number) =>
+    +(split.reduce((a, r) => a + f(r), 0) / split.length).toFixed(3);
+  console.log(
+    JSON.stringify({
+      holes: split.length,
+      shapeOnlyMeanGain: m((r) => r.shape),
+      shapeHolesOver01: split.filter((r) => r.shape > 0.1).length,
+      shapeHolesOver025: split.filter((r) => r.shape > 0.25).length,
+      bestUsesNonNeutralShape: split.filter((r) => r.shapeUsed).length,
+      spinOnlyMeanGain: m((r) => r.spin),
+      spinHolesOver01: split.filter((r) => r.spin > 0.1).length,
+    }),
+  );
+}
