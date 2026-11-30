@@ -31,7 +31,7 @@ const MAXSW=SPREAD==='swing'?1.1:1,MINSW=SPREAD==='swing'?.7:.8;
 const ZA=SPREAD==='off'?{g1:[0],g2:[0]}:makeZ(8,4242); /* the samples every score is averaged over */
 let SCOREMODE=(function(){try{return localStorage.getItem('pinhigh:scoremode')==='decision'?'decision':'blend';}catch(e){return 'blend';}})();
 function scoreMix(dec,ball){return SPREAD==='off'||SCOREMODE==='decision'?dec:Math.round(.7*dec+.3*ball);}
-function spreadK(swing,df){return SPREAD==='off'?0:SPREAD==='flat'?.5*df:.25+5*Math.abs(swing-1);}`,
+function spreadK(swing,df){return SPREAD==='off'?0:SPREAD==='flat'?.5*df:swing<1?.25+3*(1-swing):.25+10*(swing-1);}`,
 );
 engine = patch(engine, 'carry=Math.min(need,c.y)/YD', 'carry=Math.min(need,c.y*MAXSW)/YD');
 engine = patch(engine, 'still:Math.min(dist*YD,c.y)/YD-dist', 'still:Math.min(dist*YD,c.y*MAXSW)/YD-dist');
