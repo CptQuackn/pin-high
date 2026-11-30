@@ -58,12 +58,12 @@ files['50-sfx-fx.js'] = patch(files['50-sfx-fx.js'], 'function ctx(){if(!on)retu
 files['10-state-scene.js'] = patch(files['10-state-scene.js'], 'practice:custom,', 'practice:true,');
 files['10-state-scene.js'] = patch(files['10-state-scene.js'], 'if(!custom){try{saved=', 'if(false){try{saved=');
 
-// the aim readout: swing % (the spread ring shows the miss)
+// the aim readout: the club card shows swing %, the spread ring shows the miss
 const aim = files['20-camera-aim.js'];
 files['20-camera-aim.js'] = patch(
   patch(patch(aim, 'g.sw0>1', 'g.sw0>MAXSW', 2), 'sw>=.75&&sw<=1', 'sw>=MINSW&&sw<=MAXSW'),
   'ft.hidden=!ft.innerHTML;',
-  `if(!ft.innerHTML&&SPREAD!=='off')ft.innerHTML='Swing <em>'+Math.round(g.swing*100)+'%</em>';ft.hidden=!ft.innerHTML;`,
+  'ft.hidden=!ft.innerHTML;',
 );
 
 // the spread ring: v118 computes it (75% of swings land inside) but never shows it. Show it while aiming,
@@ -82,13 +82,20 @@ files['20-camera-aim.js'] = patch(
   '  ellGeo.attributes.position.needsUpdate=true;',
   `  ellGeo.attributes.position.needsUpdate=true;
   {const fa=ellFillGeo.attributes.position.array;fa.set(arr.subarray(0,ELL*3));fa[ELL*3]=cx;fa[ELL*3+1]=yTop(cx,cz)+.07;fa[ELL*3+2]=cz;ellFillGeo.attributes.position.needsUpdate=true;}
-  ell.visible=ellFill.visible=SPREAD!=='off'&&state.phase==='aim';`,
+  ell.visible=ellFill.visible=SPREAD!=='off'&&state.phase==='aim';
+  bSync(g);`,
 );
 files['60-result-scoring.js'] = patch(
   files['60-result-scoring.js'],
   "state.phase='flight';aimLine.visible=false;",
   "state.phase='flight';aimLine.visible=false;ell.visible=ellFill.visible=false;",
 );
+
+files['20-camera-aim.js'] += `
+function bSync(g){const n=$('bClubN');if(!n)return;const c=CLUBS[state.club],s=Math.round(g.swing*100);
+  n.textContent=c.n;const y=$('bClubY');y.textContent=c.y+' yd \\u00b7 '+s+'%';y.classList.toggle('warn',SPREAD==='swing'&&(s>104||s<88));
+  $('bSpinV').textContent=SPIN[state.spin].n;$('bShapeV').textContent=SHAPE[state.shape].n;}
+`;
 
 // the real shot is one random sample from the spread; the best-shot ring and replays stay at the centre
 files['40-shot-flight.js'] = patch(
@@ -122,6 +129,16 @@ files['70-loop-share-boot.js'] = patch(
   '  requestAnimationFrame(frame);\n' +
   `\n$('modeChip').textContent='Playtest \\u00b7 spread: '+SPREAD;
 {const sg=$('segSpread');[...sg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SPREAD)));
+ {const sh=$('bSheet'),btn={club:$('bClub'),spin:$('bSpin'),shape:$('bShape')},T={club:'Club',spin:'Spin',shape:'Shape'};
+  const close=()=>{sh.hidden=true;for(const k in btn)btn[k].setAttribute('aria-expanded','false');};
+  const open=k=>{if(state.phase!=='aim')return;if(!sh.hidden&&sh.dataset.k===k){close();return;}sh.dataset.k=k;$('bSheetT').textContent=T[k];sh.hidden=false;
+    for(const j in btn)btn[j].setAttribute('aria-expanded',String(j===k));
+    if(k==='club'){const rl=$('clubs'),on=rl.querySelector('.club[aria-pressed="true"]');if(on)rl.scrollLeft=on.offsetLeft-(rl.clientWidth-on.offsetWidth)/2;}
+    requestAnimationFrame(resize);};
+  for(const k in btn)btn[k].addEventListener('click',()=>open(k));
+  $('bDone').addEventListener('click',()=>{close();requestAnimationFrame(resize);});
+  sh.addEventListener('click',e=>{if(e.target.closest('[data-k] button')){setTimeout(()=>{close();refresh();requestAnimationFrame(resize);},120);}});
+  $('shoot').addEventListener('click',close,true);}
  if(SPREAD!=='off'&&SCOREMODE==='decision')$('rLbl').textContent='Decision score';
  {const sm=$('segScore');[...sm.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===SCOREMODE)));
   sm.addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v||v===SCOREMODE)return;try{localStorage.setItem('pinhigh:scoremode',v);}catch(err){}location.reload();});}
@@ -137,6 +154,58 @@ body = patch(
 body = patch(body, '<div class="mrow"><span>Sound</span>', '<div class="mrow"><span>Vibration</span>');
 body = patch(body, 'aria-label="Sound effects"', 'aria-label="Vibration"');
 body = patch(body, '<span class="k">Score</span>', '<span class="k" id="rLbl">Score</span>');
+// layout B: the panel shows only the current club, spin and shape; tapping one opens its choices.
+// The original controls (club rail, spin and shape buttons) are reused inside the sheet.
+body = patch(
+  body,
+  `<div id="pick" class="panel">
+      <div class="rail" id="clubs" role="group" aria-label="Club"></div>
+      <div class="fit" id="fit"></div>
+      <div class="ctrls">
+        <div class="grp"><span class="lbl">Spin</span><div class="seg" id="segSpin" role="group" aria-label="Spin"></div></div>
+        <div class="grp"><span class="lbl">Shape</span><div class="seg" id="segShape" role="group" aria-label="Shot shape"></div></div>
+        <button class="shoot" id="shoot">Shoot</button>
+      </div>
+    </div>`,
+  `<div id="pick" class="panel">
+      <div class="bsheet" id="bSheet" hidden>
+        <div class="bhead"><span class="lbl" id="bSheetT">Club</span><button class="bdone" id="bDone">Done</button></div>
+        <div class="rail" id="clubs" role="group" aria-label="Club" data-k="club"></div>
+        <div class="seg" id="segSpin" role="group" aria-label="Spin" data-k="spin"></div>
+        <div class="seg" id="segShape" role="group" aria-label="Shot shape" data-k="shape"></div>
+      </div>
+      <div class="bsum">
+        <button class="bcard" id="bClub" aria-haspopup="true"><span class="lbl">Club</span><b id="bClubN">-</b><span class="bsub" id="bClubY"></span></button>
+        <button class="bchip" id="bSpin" aria-haspopup="true"><span class="lbl">Spin</span><b id="bSpinV">-</b></button>
+        <button class="bchip" id="bShape" aria-haspopup="true"><span class="lbl">Shape</span><b id="bShapeV">-</b></button>
+        <button class="shoot" id="shoot">Shoot</button>
+      </div>
+      <div class="fit" id="fit" hidden></div>
+    </div>`,
+);
+const B_CSS = `
+.bsum{display:grid;grid-template-columns:minmax(110px,auto) 1fr 1fr 1.3fr;gap:8px;align-items:stretch}
+.bsum>button:not(.shoot){border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:8px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--ink);min-width:0}
+.bsum>button:not(.shoot) b{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsum>button.bcard b{font-size:22px}
+.bsub{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.bsub.warn{color:#d89a1e}
+.bsum>button[aria-expanded="true"]{background:var(--chipOn);color:var(--chipOnInk);border-color:transparent}
+.bsum>button[aria-expanded="true"] .lbl,.bsum>button[aria-expanded="true"] .bsub{color:inherit;opacity:.75}
+.bsum>.shoot{min-height:56px;width:100%;max-width:none;margin:0}
+.bsheet{display:grid;gap:8px;padding:2px 0 10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.bhead{display:flex;justify-content:space-between;align-items:center}
+.bdone{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--ink)}
+.bsheet>[data-k]{display:none}
+.bsheet[data-k="club"]>[data-k="club"],.bsheet[data-k="spin"]>[data-k="spin"],.bsheet[data-k="shape"]>[data-k="shape"]{display:flex}
+.bsheet .seg{flex-wrap:wrap}
+.bsheet .seg button{flex:1 1 auto;padding:10px 8px}
+#fit:not([hidden]){padding:8px 2px 0}
+@media (max-width:699px){
+  .bsum{grid-template-columns:auto 1fr 1fr}
+  .bsum>.shoot{grid-column:1/-1;padding:14px}
+}
+`;
 const head = patch(read('head.html'), '<title>Pin High</title>', '<title>Pin High playtest</title>');
 
 const THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
@@ -147,6 +216,7 @@ const html =
   '<style>\n' +
   read('style.css') +
   '#rNext,#rHaz{display:none!important}\n' +
+  B_CSS +
   '</style>\n</head>\n<body>\n' +
   body +
   '<script src="' +
@@ -159,7 +229,7 @@ const html =
 
 // the same page without its own skeleton, for hosts that wrap it (as legacy dist/artifact.html)
 const scripts = html.slice(html.indexOf('<script src='), html.indexOf('</body>'));
-const artifact = head + '<style>\n' + read('style.css') + '#rNext,#rHaz{display:none!important}\n</style>\n' + body + scripts;
+const artifact = head + '<style>\n' + read('style.css') + '#rNext,#rHaz{display:none!important}\n' + B_CSS + '</style>\n' + body + scripts;
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/artifact.html'), artifact);
 const out = path.join(__dirname, 'dist/index.html');
