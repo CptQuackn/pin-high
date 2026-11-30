@@ -79,6 +79,9 @@ engine = patch(
   'if(Math.hypot(ax,az)<=af){vx=0;vz=0;break;}',
   'if(Math.hypot(ax,az)<=af){if(Math.hypot(x-pin.x,z-pin.z)<BEV){if(rec)rec.push(pin.x,pin.z);return {s:\'holed\',x:pin.x,z:pin.z};}vx=0;vz=0;break;}',
 );
+/* rolls were cut off after 22.4 s (fine) / 15 s (coarse) while still moving: 355 of 12,000 test putts froze
+   mid-slope at a median 0.32 m/s. Give them 60 s so every roll finishes. */
+engine = patch(engine, 'max=fine?1400:250', 'max=fine?3750:1000');
 for (const f of fs.readdirSync(path.join(src, 'js')).sort()) if (f !== '00-engine.js') files[f] = read('js/' + f);
 
 // no sound: every effect goes through ctx(), so it never creates an audio context. The menu switch keeps
@@ -304,6 +307,8 @@ const scripts = html.slice(html.indexOf('<script src='), html.indexOf('</body>')
 const artifact = head + '<style>\n' + read('style.css') + '#rNext,#rHaz{display:none!important}\n' + B_CSS + '</style>\n' + body + scripts;
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/artifact.html'), artifact);
+// the patched engine alone, for scripts/capture-golden.cjs v2 (engine parity with this playtest)
+fs.writeFileSync(path.join(__dirname, 'dist/engine-v2.js'), engine);
 const out = path.join(__dirname, 'dist/index.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);

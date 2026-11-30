@@ -61,15 +61,15 @@ export const TIERS: readonly Tier[] = [
   { min: 0, n: 'Wrong read', c: 1 },
 ];
 
-export function tierOf(score: number): Tier {
-  for (const t of TIERS) if (score >= t.min) return t;
-  return TIERS[TIERS.length - 1]!;
+export function tierOf(score: number, tiers: readonly Tier[] = TIERS): Tier {
+  for (const t of tiers) if (score >= t.min) return t;
+  return tiers[tiers.length - 1]!;
 }
 
 /** The next tier above a score, or null at the top. */
-export function nextTier(score: number): Tier | null {
+export function nextTier(score: number, tiers: readonly Tier[] = TIERS): Tier | null {
   let nx: Tier | null = null;
-  for (const t of TIERS) if (t.min > score) nx = t;
+  for (const t of tiers) if (t.min > score) nx = t;
   return nx;
 }
 

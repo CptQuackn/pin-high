@@ -4,8 +4,9 @@
  * stock distance. Ported from v118; it is a generator so a browser can spread it over frames.
  */
 import { CLUBS, PRO_FLOOR, SHAPE, SPIN } from './constants.js';
-import { evChoice, hazOf, Z0, type HazardShare } from './ev.js';
+import { evChoice, hazOf, type HazardShare } from './ev.js';
 import type { Hole } from './hole.js';
+import { V118, type Rules } from './rules.js';
 import { geom } from './shot.js';
 import type { Point, Selection } from './types.js';
 
@@ -36,6 +37,8 @@ export interface AnalyzeOptions {
   spins?: readonly number[];
   /** Shape indexes to search (default all). */
   shapes?: readonly number[];
+  /** Rule set (default V118). */
+  rules?: Rules;
 }
 
 const ALL_SPINS = SPIN.map((_, i) => i);
@@ -53,6 +56,8 @@ export function* analyze(
 ): Generator<number, Analysis, void> {
   const spins = opts.spins ?? ALL_SPINS;
   const shapes = opts.shapes ?? ALL_SHAPES;
+  const rules = opts.rules ?? V118;
+  const Z = rules.samples;
   const step = 1.0;
   const S = hole.S;
   const nx = Math.floor((2 * S) / step) + 1;
@@ -72,9 +77,9 @@ export function* analyze(
         for (const sp of spins)
           for (const sh of shapes) {
             const s0: Selection = { club: k, spin: sp, shape: sh, hand: sel.hand };
-            const g = geom(hole, s0, A);
-            if (g.swing < 0.8 || g.swing > 1.0) continue;
-            const ev = evChoice(hole, s0, A, Z0);
+            const g = geom(hole, s0, A, rules);
+            if (g.swing < rules.minSwing || g.swing > rules.maxSwing) continue;
+            const ev = evChoice(hole, s0, A, Z, false, rules);
             if (ev < bp) bp = ev;
             cand.push({ ev, sel: s0, aim: A });
             if (cand.length > 150) {
@@ -89,13 +94,13 @@ export function* analyze(
   cand.length = Math.min(cand.length, 40);
   // re-check the shortlist at the animation's fine roll step so the result matches what is shown
   for (const c of cand) {
-    c.ev = evChoice(hole, c.sel, c.aim, Z0, true);
+    c.ev = evChoice(hole, c.sel, c.aim, Z, true, rules);
     if (!best || c.ev < best.ev) best = c;
   }
-  if (!best) best = { ev: evChoice(hole, sel, aim, Z0, true), sel, aim };
+  if (!best) best = { ev: evChoice(hole, sel, aim, Z, true, rules), sel, aim };
   const b: BestShot = Object.assign(best, { ev2: Math.max(PRO_FLOOR, best.ev) });
-  const mine = evChoice(hole, sel, aim, Z0, true);
-  const hz = { you: hazOf(hole, sel, aim, Z0, true), best: hazOf(hole, b.sel, b.aim, Z0, true) };
+  const mine = evChoice(hole, sel, aim, Z, true, rules);
+  const hz = { you: hazOf(hole, sel, aim, Z, true, rules), best: hazOf(hole, b.sel, b.aim, Z, true, rules) };
   let mn = 1e9;
   for (const v of vals) if (v === v && v < mn) mn = v;
   return { best: b, pro: b, mine, heat: { vals, nx, step, S, min: mn }, hz };

@@ -1,3 +1,4 @@
+/* global console */
 /* Ball-flight simulation to size how a draw/fade interacts with crosswind (exploration, not engine code).
  *
  * Sourced inputs:
