@@ -121,6 +121,12 @@ res = patch(
   'total=totalScore(+cost.toFixed(2),+avgCost.toFixed(2));',
   'total=scoreMix(totalScore(+cost.toFixed(2),+avgCost.toFixed(2)),totalScore(+Math.max(0,evOf(state.outcome)-res.pro.ev2).toFixed(2),+avgCost.toFixed(2)));',
 );
+// result line: say when the ball sits in the collar, and give the real drop speed for the line it took
+res = patch(
+  res,
+  "let sub='from the pin';\n  if(o.near){const mph=Math.round(o.near.v*2.237);sub+=o.near.d<CUPR?' \\u00b7 rolled over the hole at '+mph+' mph, too fast to drop (about 4 mph max)':' \\u00b7 caught the edge of the hole at '+mph+' mph';}",
+  "let sub=H.edgeR(o.x,o.z)<CW?'from the pin \\u00b7 in the collar rough':'from the pin';\n  if(o.near){const mph=(o.near.v*2.237).toFixed(1);if(o.near.d<CUPR){const vmax=((1.75*Math.sqrt(1-(o.near.d/CUPR)**2)+.15)*2.237).toFixed(1);sub+=' \\u00b7 rolled over the hole at '+mph+' mph, needed under '+vmax+' to drop';}else sub+=' \\u00b7 grazed the hole at '+mph+' mph';}",
+);
 files['60-result-scoring.js'] = res;
 
 files['70-loop-share-boot.js'] = patch(
