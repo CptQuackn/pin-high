@@ -40,9 +40,11 @@ engine = patch(
   'sa:DISP*.028*carry*df*SPIN[sel.spin].d,sl:DISP*.024*carry*df*Math.sqrt(SPIN[sel.spin].d)',
   'sa:spreadK(swing,df)*.028*carry*SPIN[sel.spin].d,sl:spreadK(swing,df)*.024*carry*Math.sqrt(SPIN[sel.spin].d)',
 );
-// a ball resting in the collar rough costs extra (my guess, not sourced): it sits between a putt and a bunker shot
+// a ball resting in the collar rough costs extra. Source: Broadie, Every Shot Counts (PGA Tour ShotLink) baselines,
+// rough minus putting at the same distance: 10 yd 2.34-1.98=.36, 20 yd 2.59-2.21=.38, 30 yd 2.70-2.35=.35.
+// No data under 10 yd, and tour "rough" is longer than a collar, so .36 is applied flat.
 engine = patch(engine, '  return puttEV(o.x,o.z,dm,dft);\n}', '  return puttEV(o.x,o.z,dm,dft)+(H.edgeR(o.x,o.z)<CW?COLLAR_EV:0);\n}');
-engine = patch(engine, 'function evOf(o){', 'const COLLAR_EV=.25;\nfunction evOf(o){');
+engine = patch(engine, 'function evOf(o){', 'const COLLAR_EV=.36;\nfunction evOf(o){');
 engine = patch(engine, 'if(g.swing<.8||g.swing>1.0)continue;', 'if(g.swing<MINSW||g.swing>MAXSW)continue;');
 engine = patch(engine, 'evChoice(s0,A,Z0)', 'evChoice(s0,A,ZA)');
 engine = patch(engine, 'evChoice(c.sel,c.aim,Z0)', 'evChoice(c.sel,c.aim,ZA)');

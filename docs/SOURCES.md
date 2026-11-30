@@ -25,3 +25,25 @@ averaged, not lab data for this game.
 
 ## Not found
 - Published roll-out by landing angle and spin, spin-rate-to-rollback relationships, iron draw/fade curve amounts, any tour-wide per-shot average wind.
+
+## Playtest constants (branch experiments/spin-shape, 2026-11-30)
+Sourced:
+- Expected putts (`PUTT`): the table matches Broadie, Every Shot Counts (PGA Tour ShotLink) putting baselines
+  (3 ft 1.04, 10 ft 1.61, 20 ft 1.87, 30 ft 1.98, 40 ft 2.06), as reproduced by
+  https://whygolf.com/pages/strokes-gained-calculator and https://github.com/shottogolf/strokes-gained.
+- Collar rough penalty `COLLAR_EV = .36` strokes: Broadie rough baseline minus putting at the same distance
+  (10 yd 2.34 vs 1.98, 20 yd 2.59 vs 2.21, 30 yd 2.70 vs 2.35), rough values from
+  https://www.thediygolfer.com/blog/strokes-gained-around-the-green and the two pages above.
+  Caveats: no data under 10 yd; tour "rough" is longer grass than a collar.
+- Over-swing spreads wider than a smooth swing: Golf Digest MythBusters (Jan 2025, 2 players x 10 drives)
+  full effort landed ~2x further offline than a smooth swing carrying ~16% less.
+  https://www.golfdigest.com/story/how-hard-should-you-swing-test-explains-fairway-vs-rough-tradeoff-stats-golf-digest-mythbusters
+- PGA Tour proximity: 50-75 yd 16'2" (stat 076), 50-125 yd 18'10" (stat 340).
+
+Not sourced (no data found):
+- Spread factors `.25 + 3*(1-swing)` under 100% and `.25 + 10*(swing-1)` over. Only the direction (over > under)
+  is supported, by one driver test. No published partial-wedge dispersion data was found
+  (golflaunchlab.com: "No large dataset publishes average partial-swing distances").
+- Score blend 70% decision / 30% ball: a design weight, not a measurable quantity.
+- `puttEV` extras (+.03 + .0025*ft, slope and danger adjustments) and the bunker formula `2.45 + .006*ft`
+  (Broadie sand: 10 yd 2.47, 20 yd 2.53, so the formula runs high at longer distances).
