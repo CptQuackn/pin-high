@@ -48,6 +48,10 @@ engine = patch(engine, 'hazOf(best.sel,best.aim,Z0)', 'hazOf(best.sel,best.aim,Z
 const files = {};
 for (const f of fs.readdirSync(path.join(src, 'js')).sort()) if (f !== '00-engine.js') files[f] = read('js/' + f);
 
+// no sound: every effect goes through ctx(), so it never creates an audio context. The menu switch keeps
+// controlling vibration, which v118 tied to the same setting.
+files['50-sfx-fx.js'] = patch(files['50-sfx-fx.js'], 'function ctx(){if(!on)return null;', 'function ctx(){return null;');
+
 // every hole is a practice hole: nothing is saved as a daily result
 files['10-state-scene.js'] = patch(files['10-state-scene.js'], 'practice:custom,', 'practice:true,');
 files['10-state-scene.js'] = patch(files['10-state-scene.js'], 'if(!custom){try{saved=', 'if(false){try{saved=');
@@ -91,6 +95,8 @@ body = patch(
   '<div class="mrow"><span>You play</span>',
   '<div class="mrow"><span>Spread</span><div class="seg" id="segSpread" role="group" aria-label="Shot spread"><button data-v="off">Off</button><button data-v="flat">Flat</button><button data-v="swing">Swing</button></div></div>\n        <div class="mrow"><span>You play</span>',
 );
+body = patch(body, '<div class="mrow"><span>Sound</span>', '<div class="mrow"><span>Vibration</span>');
+body = patch(body, 'aria-label="Sound effects"', 'aria-label="Vibration"');
 const head = patch(read('head.html'), '<title>Pin High</title>', '<title>Pin High playtest</title>');
 
 const THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
