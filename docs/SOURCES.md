@@ -44,6 +44,6 @@ Not sourced (no data found):
 - Spread factors `.25 + 3*(1-swing)` under 100% and `.25 + 10*(swing-1)` over. Only the direction (over > under)
   is supported, by one driver test. No published partial-wedge dispersion data was found
   (golflaunchlab.com: "No large dataset publishes average partial-swing distances").
-- Score blend 70% decision / 30% ball: a design weight, not a measurable quantity.
+- Score blend 50% decision / 50% ball (was 70/30; Keven asked for ball position to count more): a design weight, not a measurable quantity.
 - `puttEV` extras (+.03 + .0025*ft, slope and danger adjustments) and the bunker formula `2.45 + .006*ft`
   (Broadie sand: 10 yd 2.47, 20 yd 2.53, so the formula runs high at longer distances).

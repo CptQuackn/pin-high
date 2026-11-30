@@ -30,7 +30,7 @@ let SPREAD=(function(){try{const v=localStorage.getItem('pinhigh:spread');return
 const MAXSW=SPREAD==='swing'?1.1:1,MINSW=SPREAD==='swing'?.7:.8;
 const ZA=SPREAD==='off'?{g1:[0],g2:[0]}:makeZ(8,4242); /* the samples every score is averaged over */
 let SCOREMODE=(function(){try{return localStorage.getItem('pinhigh:scoremode')==='decision'?'decision':'blend';}catch(e){return 'blend';}})();
-function scoreMix(dec,ball){return SPREAD==='off'||SCOREMODE==='decision'?dec:Math.round(.7*dec+.3*ball);}
+function scoreMix(dec,ball){return SPREAD==='off'||SCOREMODE==='decision'?dec:Math.round(.5*dec+.5*ball);}
 function spreadK(swing,df){return SPREAD==='off'?0:SPREAD==='flat'?.5*df:swing<1?.25+3*(1-swing):.25+10*(swing-1);}`,
 );
 engine = patch(engine, 'carry=Math.min(need,c.y)/YD', 'carry=Math.min(need,c.y*MAXSW)/YD');
@@ -120,7 +120,7 @@ res += `
 /* one short line on luck: how this ball compares with what the decision gets on average (in strokes) */
 function luckText(dec,ball){const d=ball-dec;return d<-.15?'Lucky bounce: this decision usually finishes worse':d>.15?'Unlucky bounce: this decision usually finishes better':'';}
 `;
-// blend mode: 70% the decision's score, 30% the score of where this ball actually finished
+// blend mode: 50% the decision's score, 50% the score of where this ball actually finished
 res = patch(
   res,
   'total=totalScore(+cost.toFixed(2),+avgCost.toFixed(2));',
