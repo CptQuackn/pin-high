@@ -73,6 +73,7 @@ Each day is a 9-hole course, one shot per hole, for a session of about 4 to 6 mi
 **Practice**
 
 - A separate mode with unlimited random holes. It never touches the daily score or leaderboards.
+- Only practice reveals the best shot (club, spin, shape and the gold aim ring). The daily round shows the score and result only (Keven, 2026-11-30).
 - Candidate home for opt-in rewarded ads: watch an ad for an extra practice round, a streak freeze or a cosmetic (ball trail, theme). Not researched yet: ad networks, payouts, and how rewarded ads differ on web versus in an app.
 
 ## Architecture
