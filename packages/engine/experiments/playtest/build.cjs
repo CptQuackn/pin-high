@@ -40,6 +40,9 @@ engine = patch(
   'sa:DISP*.028*carry*df*SPIN[sel.spin].d,sl:DISP*.024*carry*df*Math.sqrt(SPIN[sel.spin].d)',
   'sa:spreadK(swing,df)*.028*carry*SPIN[sel.spin].d,sl:spreadK(swing,df)*.024*carry*Math.sqrt(SPIN[sel.spin].d)',
 );
+// a ball resting in the collar rough costs extra (my guess, not sourced): it sits between a putt and a bunker shot
+engine = patch(engine, '  return puttEV(o.x,o.z,dm,dft);\n}', '  return puttEV(o.x,o.z,dm,dft)+(H.edgeR(o.x,o.z)<CW?COLLAR_EV:0);\n}');
+engine = patch(engine, 'function evOf(o){', 'const COLLAR_EV=.25;\nfunction evOf(o){');
 engine = patch(engine, 'if(g.swing<.8||g.swing>1.0)continue;', 'if(g.swing<MINSW||g.swing>MAXSW)continue;');
 engine = patch(engine, 'evChoice(s0,A,Z0)', 'evChoice(s0,A,ZA)');
 engine = patch(engine, 'evChoice(c.sel,c.aim,Z0)', 'evChoice(c.sel,c.aim,ZA)');
