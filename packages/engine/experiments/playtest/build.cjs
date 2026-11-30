@@ -193,6 +193,8 @@ const B_CSS = `
 .bsum>button[aria-expanded="true"]{background:var(--chipOn);color:var(--chipOnInk);border-color:transparent}
 .bsum>button[aria-expanded="true"] .lbl,.bsum>button[aria-expanded="true"] .bsub{color:inherit;opacity:.75}
 .bsum>.shoot{min-height:56px;width:100%;max-width:none;margin:0}
+#dirM{display:none!important}
+#windM{right:max(16px,env(safe-area-inset-right,0px))!important}
 #pick{position:relative}
 .bsheet{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:grid;gap:8px;padding:10px 12px 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:auto}
 .bsheet[hidden]{display:none}
