@@ -147,7 +147,7 @@ res = patch(res, 'Z0', 'ZA', 2);
 res = patch(
   res,
   "$('rCost').textContent=cmpText(cost,avgCost);",
-  "$('rCost').textContent=SPREAD==='off'?(cost<.015?'Matched the best shot':''):luckText(res.mine,evOf(state.outcome));",
+  "$('rCost').textContent=SPREAD==='off'?(cost<.015?'Matched the best shot':''):'';",
 );
 res += `
 /* one short line on luck: how this ball compares with what the decision gets on average (in strokes) */
