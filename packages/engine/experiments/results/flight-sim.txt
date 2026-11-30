@@ -1,0 +1,43 @@
+fitted CD = # + # S, CL = # + # S, spin tau (s): 0.2516, 0.2162, 0.2944, 0.0960, 8788333260633.6504  err 81.10
+
+Calibration vs TrackMan PGA Tour (sim / TrackMan):
+club  carry yd     height yd    landing deg
+5i    195 / 194    34 / 31      45 / 49
+6i    183 / 183    33 / 30      47 / 50
+7i    168 / 172    32 / 32      47 / 50
+8i    157 / 160    31 / 31      48 / 50
+9i    145 / 148    31 / 30      49 / 51
+PW    131 / 136    31 / 29      51 / 52
+
+Validation vs TrackMan spin-axis page (curve yd at 10 deg axis):
+9i carry 145 yd: sim 12.1 yd, TrackMan ~11 yd (150/200 yd shot)
+5i carry 194 yd: sim 19.4 yd, TrackMan ~15 yd (150/200 yd shot)
+
+Shape vs crosswind, 10 mph left-to-right (wind pushes the ball right). Right-handed: draw curves left.
+Drift = how far the wind moved the landing vs the same shot in calm air. "Side speed" = sideways ball speed at landing (mph, + = right).
+
+7i (Draw/Fade = 4.9 deg spin axis, Hard = 9.8 deg)
+shape        drift yd  carry chg yd  landing deg  side speed calm -> wind
+Hard draw      13.82        -2.25     46.8 -> 47.5        -6.9 -> 1.3
+Draw           13.93        -0.96     47.1 -> 47.1        -3.5 -> 4.9
+Neutral        14.03         0.33     47.1 -> 46.6         0.0 -> 8.4
+Fade           14.11         1.62     47.1 -> 46.0        3.5 -> 11.8
+Hard fade      14.17         2.92     46.8 -> 45.3        6.9 -> 15.2
+
+PW (Draw/Fade = 5.7 deg spin axis, Hard = 11.4 deg)
+shape        drift yd  carry chg yd  landing deg  side speed calm -> wind
+Hard draw      12.12        -2.00     50.4 -> 51.0        -6.2 -> 2.0
+Draw           12.22        -0.86     50.6 -> 50.5        -3.1 -> 5.2
+Neutral        12.31         0.28     50.6 -> 50.0         0.0 -> 8.3
+Fade           12.40         1.43     50.6 -> 49.4        3.1 -> 11.3
+Hard fade      12.47         2.58     50.4 -> 48.7        6.2 -> 14.3
+
+5i (Draw/Fade = 4.5 deg spin axis, Hard = 9.0 deg)
+shape        drift yd  carry chg yd  landing deg  side speed calm -> wind
+Hard draw      14.99        -2.43     45.1 -> 45.8        -7.4 -> 0.9
+Draw           15.11        -1.04     45.3 -> 45.4        -3.7 -> 4.7
+Neutral        15.20         0.35     45.4 -> 45.0         0.0 -> 8.4
+Fade           15.28         1.74     45.3 -> 44.4        3.7 -> 12.1
+Hard fade      15.34         3.13     45.1 -> 43.7        7.4 -> 15.8
+
+Sensitivity, no spin decay (refit err 81.10), 7i drift yd: Draw 13.93, Neutral 14.03, Fade 14.11

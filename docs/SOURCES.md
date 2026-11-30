@@ -57,3 +57,17 @@ Not sourced (no data found):
   3Jack rule of thumb (2009): 0.7% of carry per degree of spin axis.
 - Still no iron data for how shape changes roll, landing angle, apex or wind drift. The only draw-vs-fade flight data
   found is driver (TrackMan 2016). Those shape effects stay unsourced.
+
+## Ball-flight simulation (2026-11-30, `packages/engine/experiments/flight-sim.mjs`, output in `results/flight-sim.txt`)
+Derived, not measured. Ball mass/diameter from the Rules of Golf limits, air 1.225 kg/m^3 (ISA). Lift/drag
+(CD = .252 + .216 S, CL = .294 + .096 S) fitted to TrackMan PGA Tour 5i-PW averages: carry within 5 yd, height
+within 3 yd, landing angle 1-4 deg low. Curve check vs TrackMan spin-axis page: 9i 12 yd vs ~11, 5i 19 vs ~15.
+Wind is uniform with height (real wind is weaker near the ground, so drift is overstated).
+Findings, 10 mph pure crosswind:
+- Shape barely changes wind drift: 7i neutral 14.0 yd, draw 13.9, fade 14.1 (~1% per step, not the game's 15%).
+- Shape changes the ball's sideways speed at landing: 7i neutral +8.4 mph, draw +4.9, hard draw +1.3,
+  fade +11.8, hard fade +15.2 (into a left-to-right wind). In calm air a draw lands at -3.5 mph, a fade +3.5.
+- Carry in that wind: about -1.3 yd per step curving into the wind, +1.3 yd per step riding it.
+- Drift itself: ~0.83% of distance per mph vs the game's 0.35% placeholder (uniform-wind upper bound).
+- In calm air shape barely changes landing angle (< 0.5 deg) with spin held fixed, so the game's +/-12% roll and
+  +/-6% landing angle per step are not supported by this model.
