@@ -19,17 +19,17 @@ import { renderSummary } from './screens/summary';
 import { applyTheme, loadSettings } from './settings';
 
 /*
- * Routes (hash, so the build runs from any static folder):
- *   #/            menu          #/settings
- *   #/today       Today's 9     #/today/summary
- *   #/casual      Casual 9      #/casual/summary
- *   #/practice    one hole, replayable, best shot shown
+ * Routes are plain hash names (works from any static folder and inside hosts that only pass #name):
+ *   (none)     menu          #options
+ *   #today     Today's 9     #today-summary
+ *   #casual    Casual 9      #casual-summary
+ *   #practice  one hole, replayable, best shot shown
  */
 const app = document.getElementById('app')!;
 let cleanup: (() => void) | null = null;
 
 const go = (path: string) => {
-  if (location.hash === '#' + path) route();
+  if (location.hash.replace(/^#/, '') === path) route();
   else location.hash = path;
 };
 
@@ -59,7 +59,7 @@ const NAME: Record<RoundMode, string> = { today: 'Today’s 9', casual: 'Casual 
 function playRound(mode: RoundMode): void {
   const r = currentRound(mode);
   const i = nextHole(r);
-  if (i < 0) return go(`/${mode}/summary`);
+  if (i < 0) return go(`${mode}-summary`);
   const h = r.holes[i]!;
   const s = loadSettings();
   const el = fresh();
@@ -75,8 +75,8 @@ function playRound(mode: RoundMode): void {
     pending: h.result ? null : (h.shot ?? null),
     onShot: (shot) => recordShot(r, i, shot),
     onResult: (res) => recordResult(r, i, res),
-    onNext: () => (nextHole(r) < 0 ? go(`/${mode}/summary`) : playRound(mode)),
-    onExit: () => go('/'),
+    onNext: () => (nextHole(r) < 0 ? go(`${mode}-summary`) : playRound(mode)),
+    onExit: () => go(''),
   }).then((screen) => {
     if (screen) cleanup = () => screen.destroy();
   });
@@ -96,7 +96,7 @@ function practice(key = randomKey('practice')): void {
     onShot: () => {},
     onResult: () => {},
     onNext: () => {},
-    onExit: () => go('/'),
+    onExit: () => go(''),
     onNewHole: () => practice(),
   }).then((screen) => {
     if (screen) cleanup = () => screen.destroy();
@@ -104,43 +104,43 @@ function practice(key = randomKey('practice')): void {
 }
 
 function route(): void {
-  const path = location.hash.replace(/^#/, '') || '/';
+  const path = location.hash.replace(/^#/, '') || '';
   switch (path) {
-    case '/settings':
-      renderSettings(fresh(), () => go('/'));
+    case 'options':
+      renderSettings(fresh(), () => go(''));
       return;
-    case '/today':
+    case 'today':
       return playRound('today');
-    case '/casual':
+    case 'casual':
       return playRound('casual');
-    case '/today/summary': {
+    case 'today-summary': {
       const r = peekToday();
-      if (!r) return go('/');
-      renderSummary(fresh(), r, { menu: () => go('/') });
+      if (!r) return go('');
+      renderSummary(fresh(), r, { menu: () => go('') });
       return;
     }
-    case '/casual/summary': {
+    case 'casual-summary': {
       const r = peekCasual();
-      if (!r || nextHole(r) >= 0) return go('/casual');
+      if (!r || nextHole(r) >= 0) return go('casual');
       renderSummary(fresh(), r, {
-        menu: () => go('/'),
+        menu: () => go(''),
         again: () => {
           discardCasual();
-          go('/casual');
+          go('casual');
         },
       });
       return;
     }
-    case '/practice':
+    case 'practice':
       return practice();
     default: {
       const el = fresh();
       cleanup = renderMenu(el, {
-        today: () => go('/today'),
-        todaySummary: () => go('/today/summary'),
-        casual: () => go('/casual'),
-        practice: () => go('/practice'),
-        settings: () => go('/settings'),
+        today: () => go('today'),
+        todaySummary: () => go('today-summary'),
+        casual: () => go('casual'),
+        practice: () => go('practice'),
+        settings: () => go('options'),
         refresh: () => route(),
       });
     }
