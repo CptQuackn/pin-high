@@ -4,6 +4,4 @@ pnpm-lock.yaml
 **/dist/
 docs/
 **/*.cjs
-apps/web/src/hole/hole.ts
 apps/web/src/hole/hole.css
-apps/web/src/hole/body.html

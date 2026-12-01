@@ -14,7 +14,7 @@ scoring), `docs/SOURCES.md` (which numbers are sourced vs invented).
   except to keep it building.
 - `apps/web/` Vite + TS client (`@pin-high/web`): menu (layout A), Today's 9, Casual 9, Practice, Settings,
   round summary. Plays engine rules `V2`. `src/hole/hole.ts` is the 3D hole screen ported from the prototype
-  (untyped, `@ts-nocheck`, not prettier-formatted); everything else is typed. Saves to localStorage under
+  (untyped, `@ts-nocheck`); everything else is typed. Settings can also change from the in-hole menu. Saves to localStorage under
   `pinhigh:v2:`.
 - Planned: `apps/api` (phase 4).
 

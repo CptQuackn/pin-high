@@ -1,5 +1,5 @@
 import type { HoleResult, Shot } from '../rounds';
-import type { Hand } from '../settings';
+import type { Hand, Settings, Theme } from '../settings';
 import { mountHole } from './hole';
 
 export interface HoleOptions {
@@ -15,6 +15,7 @@ export interface HoleOptions {
   mode: 'practice' | 'round';
   hand: Hand;
   vibrate: boolean;
+  theme: Theme;
   /** Last hole of a round: the result button reads "See the round". */
   last?: boolean;
   /** A shot already taken on this hole (resumed round): replay it and score it instead of aiming. */
@@ -23,6 +24,8 @@ export interface HoleOptions {
   onResult(result: HoleResult): void;
   onNext(): void;
   onExit(): void;
+  /** A setting changed from the in-hole menu; save it. */
+  onSettings(patch: Partial<Settings>): void;
   /** Practice only: play a different hole. */
   onNewHole?: () => void;
 }

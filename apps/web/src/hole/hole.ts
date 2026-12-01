@@ -6,8 +6,7 @@
  * to @pin-high/engine with rules V2. The legacy code relied on engine globals; the shim at the top of
  * mountHole() gives it the same names, bound to this hole and V2.
  *
- * Debt: untyped (ts-nocheck) and unformatted, kept close to the prototype so the port could be checked line
- * by line. Splitting it into typed modules (scene, camera/aim, controls, flight, result) is the next step.
+ * Debt: untyped (ts-nocheck), kept close to the prototype so the port could be checked line by line. Splitting it into typed modules (scene, camera/aim, controls, flight, result) is the next step.
  */
 import * as THREE from 'three';
 import * as E from '@pin-high/engine';
@@ -1432,7 +1431,7 @@ export function mountHole(opts) {
       el.appendChild(b);
     });
   }
-  /* menu: grid and back to the main menu (handedness, theme and vibration are in Settings) */
+  /* menu: handedness, vibration, theme, grid and back to the main menu. Changes are saved to Settings. */
   (function () {
     const m = $('menu'),
       b = $('menuB');
@@ -1452,6 +1451,39 @@ export function mountHole(opts) {
       if (e.key === 'Escape') close();
     });
   })();
+  {
+    const press = (id, v) =>
+      [...$(id).children].forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === v)));
+    press('segHand', HAND);
+    press('segTheme', opts.theme || 'auto');
+    $('tgVib').setAttribute('aria-pressed', String(opts.vibrate !== false)); /* SFX is declared further down */
+    /* handedness mirrors draws and fades, so it can only change before the shot */
+    $('segHand').addEventListener('click', (e) => {
+      const v = e.target.dataset && e.target.dataset.v;
+      if (!v || v === HAND) return;
+      if (state.phase !== 'aim') {
+        toast('Change hands before the shot');
+        return;
+      }
+      HAND = v;
+      press('segHand', v);
+      mkShape();
+      refresh();
+      opts.onSettings({ hand: v });
+    });
+    $('tgVib').addEventListener('click', () => {
+      SFX.set(!SFX.on);
+      $('tgVib').setAttribute('aria-pressed', String(SFX.on));
+      if (SFX.on) buzz(20);
+      opts.onSettings({ vibrate: SFX.on });
+    });
+    $('segTheme').addEventListener('click', (e) => {
+      const v = e.target.dataset && e.target.dataset.v;
+      if (!v) return;
+      press('segTheme', v);
+      opts.onSettings({ theme: v });
+    });
+  }
   function mkSeg(id, items, key) {
     const el = $(id);
     el.innerHTML = '';

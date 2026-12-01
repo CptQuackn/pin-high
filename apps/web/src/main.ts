@@ -16,7 +16,9 @@ import {
 import { renderMenu } from './screens/menu';
 import { renderSettings } from './screens/settings';
 import { renderSummary } from './screens/summary';
-import { applyTheme, loadSettings } from './settings';
+import { applyTheme, loadSettings, saveSettings, type Settings } from './settings';
+
+const patchSettings = (p: Partial<Settings>) => saveSettings({ ...loadSettings(), ...p });
 
 /*
  * Routes are plain hash names (works from any static folder and inside hosts that only pass #name):
@@ -71,6 +73,8 @@ function playRound(mode: RoundMode): void {
     mode: 'round',
     hand: h.shot?.sel.hand ?? s.hand,
     vibrate: s.vibrate,
+    theme: s.theme,
+    onSettings: patchSettings,
     last: i === HOLES - 1,
     pending: h.result ? null : (h.shot ?? null),
     onShot: (shot) => recordShot(r, i, shot),
@@ -93,6 +97,8 @@ function practice(key = randomKey('practice')): void {
     mode: 'practice',
     hand: s.hand,
     vibrate: s.vibrate,
+    theme: s.theme,
+    onSettings: patchSettings,
     onShot: () => {},
     onResult: () => {},
     onNext: () => {},
