@@ -76,3 +76,34 @@ Applied to the playtest (Keven chose "shape changes only", 2026-11-30): drift ho
 carried into the roll, shape roll/bite/landing-angle/apex changes removed. Drift size kept at 0.35%/mph.
 - Holed out = 1000, water = 0 (playtest, Keven 2026-11-30): the outcome overrides the blend at both ends.
 - Lip rule (playtest): a ball that stops within the bevel ring (1.25 x cup radius) drops. Game-feel rule, not sourced.
+
+## Putting simulation (rules V3, 2026-12-01)
+Replaces the unsourced `puttEV` slope and danger terms (Keven chose to simulate putts on the real green).
+Code: `packages/engine/src/putt.ts`; fit and checks: `packages/engine/experiments/putt-sim.ts`.
+
+Sourced:
+- Hole 108 mm diameter (Rules of Golf, 4.25 in).
+- Capture: a ball crossing the front of the hole drops below 1.31 m/s (Holmes 1991, as cited by Hurrion et al.
+  2016, https://www.paulhurrion.com/tuition/an-investigation-into-golf-ball-speed-at-hole-entry/). Off-centre the
+  limit is scaled by sqrt(1 - (d/R)^2), the chord the ball crosses (derived, not measured).
+- Rolling deceleration 5.5 / stimp m/s^2 (stimpmeter: 1.83 m/s release rolls `stimp` feet); slope acceleration
+  5/7 g x grade for a rolling ball. No game exaggeration (SG, FRM are not used for putts).
+- Pace: aim to finish 17 in past the hole (Pelz, https://golf.com/instruction/putting/what-constitutes-good-putt-dave-pelz-timeless-tips).
+- Fit target: PGA Tour ShotLink one-putt % and expected putts by distance (GolfMagic table by Marcus Potter,
+  https://www.golfmagic.com/pga-tour/putting-probabilities-how-does-your-putting-stack-against-pga-tour-players).
+  Leftover putts after a miss use the `PUTT` table.
+
+Fitted (to the sources above):
+- Aim error 0.028 rad and distance error 9.5% (s.d.), flat green, stimp 11. Result vs Tour one-putt %:
+  5 ft 72/76, 10 ft 37/38, 20 ft 14/15, 40 ft 4/4; expected putts about 0.03 high throughout.
+- Downhill skill term: distance error + 10 x downhill grade along the line. Fitted to one number: Broadie,
+  8 ft uphill putts holed about 5 points more often than downhill (https://golf.com/instruction/putting/mark-broade-uphill-putts-strategy/),
+  at an ASSUMED 2% grade (Broadie gives no grade). Check against Broadie's second figure (sidehill-downhill holed
+  "almost 20 percent less" than uphill-sidehill on steep slopes): the model gives about 20% less at 2%.
+  Physics alone makes downhill easier (the ball reaches the hole slower; Hurrion measured a 25% smaller effective
+  hole uphill vs 4% downhill on a 3 deg slope), so the Tour gap is treated as a human pace-control effect.
+
+Not sourced:
+- Stimp 11 for the fit; 64 error samples per position; the putting map grid (rings x1.2 from 0.12 m, 40 sectors,
+  interpolated; mean 0.011 strokes from a direct simulation, max 0.07).
+- Reading: the player reads the line perfectly (no read error).

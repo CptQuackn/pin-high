@@ -13,7 +13,7 @@ scoring), `docs/SOURCES.md` (which numbers are sourced vs invented).
 - `legacy/` the v118 prototype, frozen. It is the reference the engine is tested against. Don't edit it,
   except to keep it building.
 - `apps/web/` Vite + TS client (`@pin-high/web`): menu (layout A), Today's 9, Casual 9, Practice, Settings,
-  round summary. Plays engine rules `V2`. `src/hole/hole.ts` is the 3D hole screen ported from the prototype
+  round summary. Plays engine rules `V3`. `src/hole/hole.ts` is the 3D hole screen ported from the prototype
   (untyped, `@ts-nocheck`); everything else is typed. Settings can also change from the in-hole menu. Saves to localStorage under
   `pinhigh:v2:`.
 - Planned: `apps/api` (phase 4).
@@ -22,7 +22,7 @@ scoring), `docs/SOURCES.md` (which numbers are sourced vs invented).
 
 ```bash
 pnpm install
-pnpm test            # engine: golden parity with v118 (~5 s) and v2 (~50 s) + physics calibration (~40 s)
+pnpm test            # engine: golden v118 (~5 s), v2 (~50 s), v3 (~25 s) + physics calibration (~40 s)
 pnpm --filter @pin-high/engine test:fast   # golden parity only
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm legacy:build    # rebuild the prototype into legacy/dist
@@ -36,9 +36,10 @@ pnpm --filter @pin-high/web build   # static build in apps/web/dist
   Every function takes the `Hole` explicitly.
 - Seeded randomness only (`mulberry32(hashStr(...))`). RNG call order is part of the output: adding,
   removing or reordering an `r()` call changes every hole.
-- Two rule sets (`src/rules.ts`): `V118` must stay bit-identical to the prototype (`test/golden.test.ts`), `V2` to the
+- Rule sets (`src/rules.ts`): `V118` must stay bit-identical to the prototype (`test/golden.test.ts`), `V2` to the
   playtest (`test/golden-v2.test.ts`, captured with `node experiments/playtest/build.cjs` then
-  `node scripts/capture-golden.cjs v2`). Every function takes `rules` last and defaults to `V118`.
+  `node scripts/capture-golden.cjs v2`). `V3` = V2 + putts simulated on the green (`src/putt.ts`, snapshot
+  `test/golden-v3.test.ts`, fit in `experiments/putt-sim.ts`). Every function takes `rules` last and defaults to `V118`.
 - Results must be bit-identical to their golden file. Do not reformat arithmetic in ways that
   change evaluation order (e.g. `a*b/c` vs `a*(b/c)`); that changes float results.
 - Intentional physics or generator changes: bump `ENGINE_VERSION`, update the thresholds in

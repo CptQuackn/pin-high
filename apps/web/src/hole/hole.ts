@@ -3,8 +3,8 @@
 /*
  * The 3D hole screen. Ported from the v118 prototype (legacy/src/js/10..70 and body.html) with the playtest
  * changes of 2026-11-30 (experiments/playtest/build.cjs: layout B, spread ring, no sound, V2 scoring) and wired
- * to @pin-high/engine with rules V2. The legacy code relied on engine globals; the shim at the top of
- * mountHole() gives it the same names, bound to this hole and V2.
+ * to @pin-high/engine with rules V3 (V2 plus simulated putting). The legacy code relied on engine globals; the shim at the top of
+ * mountHole() gives it the same names, bound to this hole and V3.
  *
  * Debt: untyped (ts-nocheck), kept close to the prototype so the port could be checked line by line. Splitting it into typed modules (scene, camera/aim, controls, flight, result) is the next step.
  */
@@ -25,8 +25,8 @@ export function mountHole(opts) {
     offs.push(() => t.removeEventListener(ev, fn, o));
   };
 
-  /* ---------- engine shim: legacy global names, bound to this hole and rules V2 ---------- */
-  const R = E.V2;
+  /* ---------- engine shim: legacy global names, bound to this hole and rules V3 ---------- */
+  const R = E.V3;
   const { YD, FT, G, K, SG, FRM, CW, COLLAR, CUPR, BEV, CLUBS, SPIN, SHAPE, NEU, WATER_EV, clamp, lerp, gauss } = E;
   const VE = 5,
     TH = 0.48,
@@ -2246,19 +2246,19 @@ export function mountHole(opts) {
     /* why the hole scored what it did: half the decision (expected strokes to hole out, averaged over the
        spread), half where this ball finished, both on the same scale (best shot 1000, water 0) */
     {
-      const st = (v) => (v >= WATER_EV ? 'water' : v.toFixed(2));
+      const wet = (v) => v >= WATER_EV;
       const best = res.pro.ev2,
         ball = o.s === 'holed' ? 0 : evOf(o);
       $('rBrk').innerHTML =
         '<span>Decision</span><b>' +
         sc.decisionScore +
         '</b><small>' +
-        st(res.mine) +
-        ' strokes to hole out on average</small>' +
+        (wet(res.mine) ? 'ends in the water' : res.mine.toFixed(2) + ' strokes to hole out on average') +
+        '</small>' +
         '<span>Ball</span><b>' +
         sc.ballScore +
         '</b><small>' +
-        (o.s === 'holed' ? 'holed' : st(ball) + ' strokes from where it stopped') +
+        (o.s === 'holed' ? 'holed' : wet(ball) ? 'in the water' : ball.toFixed(2) + ' strokes from where it stopped') +
         '</small>' +
         '<span>Best shot</span><b>1000</b><small>' +
         best.toFixed(2) +

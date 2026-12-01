@@ -48,7 +48,7 @@ export function renderSettings(root: HTMLElement, back: () => void): void {
     )}
   </section>
   <p class="s-note">Handedness mirrors draws and fades. Vibration needs a phone that supports it. Distances are in yards for now.</p>
-  <p class="s-foot">Engine ${esc(ENGINE_VERSION)} · rules V2</p>
+  <p class="s-foot">Engine ${esc(ENGINE_VERSION)} · rules V3</p>
 </div>`,
   );
   onClick(root, '#sBack', back);
