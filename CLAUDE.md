@@ -12,7 +12,11 @@ scoring), `docs/SOURCES.md` (which numbers are sourced vs invented).
   search, scoring. Shared by the client and, later, the server.
 - `legacy/` the v118 prototype, frozen. It is the reference the engine is tested against. Don't edit it,
   except to keep it building.
-- Planned: `apps/web` (Vite + TS client, phase 2), `apps/api` (phase 4).
+- `apps/web/` Vite + TS client (`@pin-high/web`): menu (layout A), Today's 9, Casual 9, Practice, Settings,
+  round summary. Plays engine rules `V2`. `src/hole/hole.ts` is the 3D hole screen ported from the prototype
+  (untyped, `@ts-nocheck`, not prettier-formatted); everything else is typed. Saves to localStorage under
+  `pinhigh:v2:`.
+- Planned: `apps/api` (phase 4).
 
 ## Commands
 
@@ -22,6 +26,8 @@ pnpm test            # engine: golden parity with v118 (~5 s) and v2 (~50 s) + p
 pnpm --filter @pin-high/engine test:fast   # golden parity only
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm legacy:build    # rebuild the prototype into legacy/dist
+pnpm --filter @pin-high/web dev     # client at http://localhost:5173
+pnpm --filter @pin-high/web build   # static build in apps/web/dist
 ```
 
 ## Engine rules (enforced by ESLint in packages/engine/src)
