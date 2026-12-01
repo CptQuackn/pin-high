@@ -46,5 +46,5 @@ pnpm --filter @pin-high/web build   # static build in apps/web/dist
 
 ## Decisions owned by Keven
 
-Open questions in `docs/BRIEF.md` (daily reset time, round score format, invite codes vs accounts, backend
+Open questions in `docs/BRIEF.md` (daily reset time, invite codes vs accounts, backend
 stack, rewarded ads, final name) are Keven's to decide, not the agent's.

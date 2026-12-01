@@ -13,8 +13,8 @@ const holeOutText = (n: number) => (n === 1 ? '1 hole-out' : `${n} hole-outs`);
 const square = (total: number, s: string) => (s === 'holed' ? '⛳' : total >= 770 ? '🟩' : total >= 385 ? '🟨' : '🟥');
 
 /**
- * End of a 9-hole round. Round score = the sum of the nine hole scores (out of 9,000) with the average beside
- * it. The round score format is one of Keven's open decisions (docs/BRIEF.md); this is a placeholder.
+ * End of a 9-hole round. Round score = the sum of the nine hole scores, out of 9,000 (Keven, 2026-11-30),
+ * with the average beside it.
  */
 export function renderSummary(root: HTMLElement, r: Round, go: SummaryActions): void {
   const res = r.holes.map((h) => h.result);
@@ -55,7 +55,6 @@ export function renderSummary(root: HTMLElement, r: Round, go: SummaryActions): 
     ${go.again ? '<button class="r-btn" id="rAgain">New Casual 9</button>' : ''}
     <button class="r-btn" id="rMenu">Menu</button>
   </div>
-  <p class="s-note">Round score is the sum of the nine holes for now; the final format is still open.</p>
   <textarea class="r-share" id="rShareBox" rows="3" readonly hidden aria-label="Result text"></textarea>
 </div>`,
   );

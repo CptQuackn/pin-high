@@ -1,4 +1,4 @@
-import { ENGINE_VERSION, makeHole } from '@pin-high/engine';
+import { ENGINE_VERSION, makeHole, roundKeys } from '@pin-high/engine';
 import type { Hand } from './settings';
 import { keys, read, remove, write } from './storage';
 
@@ -61,9 +61,9 @@ export function msToReset(now = new Date()): number {
   return next.getTime() - now.getTime();
 }
 
-/** Today's 9: the same keys on every device, so everyone plays the same holes. */
+/** Today's 9: the same keys on every device, so everyone plays the same holes, each a different green style. */
 export function dailyKeys(date: string): string[] {
-  return Array.from({ length: HOLES }, (_, i) => `${date}/${i + 1}`);
+  return roundKeys(date, HOLES);
 }
 
 export function randomKey(prefix: string): string {
@@ -71,8 +71,7 @@ export function randomKey(prefix: string): string {
 }
 
 function newRound(mode: RoundMode, date: string): Round {
-  const base = randomKey('casual');
-  const ks = mode === 'today' ? dailyKeys(date) : Array.from({ length: HOLES }, (_, i) => `${base}/${i + 1}`);
+  const ks = mode === 'today' ? dailyKeys(date) : roundKeys(randomKey('casual'), HOLES);
   return { mode, date, holes: ks.map((key) => ({ key })), engine: ENGINE_VERSION, startedAt: Date.now() };
 }
 

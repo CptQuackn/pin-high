@@ -13,6 +13,7 @@ export * from './score.js';
 export * from './score2.js';
 export * from './rules.js';
 export * from './samples.js';
+export * from './round.js';
 
 /**
  * Bump when any change alters hole generation, shot outcomes or scores, and store it with every
