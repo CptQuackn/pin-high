@@ -2166,6 +2166,7 @@ export function mountHole(opts) {
     $('rSub').textContent = '';
     $('rScore').textContent = '-';
     $('rCost').textContent = '';
+    $('rBrk').hidden = true;
     $('rTotal').textContent = '-';
     $('rBest').textContent = '';
     $('rHaz').hidden = true;
@@ -2242,6 +2243,28 @@ export function mountHole(opts) {
     $('rUsed').textContent = usedText(state.sel);
     $('rScore').innerHTML = cost.toFixed(2);
     $('rCost').textContent = '';
+    /* why the hole scored what it did: half the decision (expected strokes to hole out, averaged over the
+       spread), half where this ball finished, both on the same scale (best shot 1000, water 0) */
+    {
+      const st = (v) => (v >= WATER_EV ? 'water' : v.toFixed(2));
+      const best = res.pro.ev2,
+        ball = o.s === 'holed' ? 0 : evOf(o);
+      $('rBrk').innerHTML =
+        '<span>Decision</span><b>' +
+        sc.decisionScore +
+        '</b><small>' +
+        st(res.mine) +
+        ' strokes to hole out on average</small>' +
+        '<span>Ball</span><b>' +
+        sc.ballScore +
+        '</b><small>' +
+        (o.s === 'holed' ? 'holed' : st(ball) + ' strokes from where it stopped') +
+        '</small>' +
+        '<span>Best shot</span><b>1000</b><small>' +
+        best.toFixed(2) +
+        ' strokes on average</small>';
+      $('rBrk').hidden = false;
+    }
     $('rHaz').innerHTML = hazHTML(res.hz);
     $('rHaz').hidden = false;
     /* the best shot is shown in practice only (Keven, 2026-11-30) */
