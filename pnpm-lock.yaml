@@ -33,6 +33,9 @@ importers:
         specifier: 0.128.0
         version: 0.128.0
     devDependencies:
+      '@types/three':
+        specifier: 0.128.0
+        version: 0.128.0
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -567,6 +570,9 @@ packages:
 
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
+
+  '@types/three@0.128.0':
+    resolution: {integrity: sha512-Jwq5XYUkzAcPTo34hlGAQGUyAI0b2F3aCCFWG/v7ZhJBEG5HGcusMSr70GhDlT8Gs0f02QnSPZ2RCA1MrCOa/w==}
 
   '@types/yauzl@2.10.3':
     resolution: {integrity: sha512-oJoftv0LSuaDZE3Le4DbKX+KS9G36NzOeSap90UIK0yMA/NhKJhqlSGtNDORNRaIbQfzjXDrQa0ytJ6mNRGz/Q==}
@@ -1832,6 +1838,8 @@ snapshots:
   '@types/node@22.20.7':
     dependencies:
       undici-types: 6.21.0
+
+  '@types/three@0.128.0': {}
 
   '@types/yauzl@2.10.3':
     dependencies:

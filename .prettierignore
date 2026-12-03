@@ -5,3 +5,4 @@ pnpm-lock.yaml
 docs/
 **/*.cjs
 apps/web/src/hole/hole.css
+apps/web/test/parity-baseline.json

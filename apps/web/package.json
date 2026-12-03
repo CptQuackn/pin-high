@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Pin High client: menu, rounds, settings and the 3D hole screen, on @pin-high/engine (rules V2).",
+  "description": "Pin High client: menu, rounds, settings and the 3D hole screen, on @pin-high/engine (rules V3).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,6 +15,7 @@
     "three": "0.128.0"
   },
   "devDependencies": {
+    "@types/three": "0.128.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }

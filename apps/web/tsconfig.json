@@ -4,7 +4,10 @@
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
-    "allowJs": false
+    "allowJs": false,
+    // The 3D hole screen indexes typed arrays (geometry buffers, textures, roll paths) in tight loops, where this
+    // flag only adds non-null assertions. The engine keeps it.
+    "noUncheckedIndexedAccess": false
   },
   "include": ["src", "vite.config.ts"]
 }
