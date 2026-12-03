@@ -99,6 +99,8 @@ export interface Hole {
   wind: Wind;
   /** Base friction from green speed (5.5 / stimp). */
   af: number;
+  /** Per-hole cache for data derived from the hole (e.g. the putting field). Deterministic contents only. */
+  memo: Map<string, unknown>;
 }
 
 interface Ellipse {
@@ -703,5 +705,6 @@ export function makeHole(dateStr: string): Hole {
     stimp,
     wind,
     af: 5.5 / stimp,
+    memo: new Map(),
   };
 }

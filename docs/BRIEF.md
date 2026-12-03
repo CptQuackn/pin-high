@@ -142,7 +142,7 @@ Alongside, from the gameplay backlog: make spin and shape matter (landing zones,
 ## Open questions for Keven
 
 - [ ] Daily reset: one global time, or each player's local midnight?
-- [ ] Round score: total out of 9,000, or average per hole?
+- [x] Round score: total out of 9,000 (Keven, 2026-11-30). Every round uses 9 different green styles.
 - [ ] Friends: simple invite codes, or full accounts with sign-in?
 - [ ] Backend: TypeScript end to end (recommended), or FastAPI with a Node worker for the engine?
 - [ ] Rewarded ads: which rewards, and on web or only in the app versions?

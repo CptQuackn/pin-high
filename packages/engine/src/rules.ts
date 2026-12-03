@@ -3,10 +3,11 @@
  * 2026-11-30 (experiments/playtest/build.cjs, test/golden/v2.json). Sources for every V2 number are in
  * docs/SOURCES.md; the ones marked "not sourced" there are design choices.
  */
+import type { PuttModel } from './putt.js';
 import { makeZ, Z0, type Samples } from './samples.js';
 
 export interface Rules {
-  readonly id: 'v118' | 'v2';
+  readonly id: 'v118' | 'v2' | 'v3';
   /** Swing-based spread: dispersion grows with distance from a 100% swing (V118: no spread). */
   readonly swingSpread: boolean;
   /** Fraction of stock carry a swing can reach, and the range the best-shot search uses. */
@@ -22,6 +23,8 @@ export interface Rules {
   readonly lipDrop: boolean;
   /** Let a roll run 60 s instead of 22.4 s fine / 15 s coarse, so it never freezes mid-slope. */
   readonly longRolls: boolean;
+  /** Price putts by simulating them on the green (src/putt.ts) instead of the puttEV formula. */
+  readonly putt: PuttModel | null;
 }
 
 export const V118: Rules = {
@@ -34,6 +37,7 @@ export const V118: Rules = {
   collarEv: 0,
   lipDrop: false,
   longRolls: false,
+  putt: null,
 };
 
 export const V2: Rules = {
@@ -47,6 +51,7 @@ export const V2: Rules = {
   collarEv: 0.36,
   lipDrop: true,
   longRolls: true,
+  putt: null,
 };
 
 /**
@@ -56,3 +61,16 @@ export const V2: Rules = {
 export function spreadK(swing: number): number {
   return swing < 1 ? 0.25 + 3 * (1 - swing) : 0.25 + 10 * (swing - 1);
 }
+
+/**
+ * V3 (2026-12-01, Keven): V2 plus putts simulated on the real green. Aim error .028 rad and distance error 9.5%
+ * are fitted so flat-green one-putt rates match PGA Tour ShotLink (experiments/putt-sim.ts fit2). The downhill
+ * term (+10 x downhill grade on the distance error) is fitted to one number: Broadie, 8 ft uphill putts holed
+ * ~5 points more often than downhill, at an assumed 2% grade (the grade is not published). Physics alone makes
+ * downhill easier (the ball reaches the hole slower); the Tour gap is a human-skill effect.
+ */
+export const V3: Rules = {
+  ...V2,
+  id: 'v3',
+  putt: { sa: 0.028, sd: 0.095, z: makeZ(64, 4243), dt: 0.02, down: 10 },
+};

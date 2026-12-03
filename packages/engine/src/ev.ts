@@ -4,6 +4,7 @@ import type { Hole } from './hole.js';
 import { clamp, lerp } from './math.js';
 import { V118, type Rules } from './rules.js';
 import type { Samples } from './samples.js';
+import { puttsAt } from './putt.js';
 import { geom, landFrom, outcomeAt } from './shot.js';
 import type { Outcome, Point, Selection } from './types.js';
 
@@ -63,6 +64,9 @@ export function evOf(hole: Hole, o: Outcome, rules: Rules = V118): number {
   const dft = dm * FT;
   if (o.s === 'bunker') return 2.45 + 0.006 * Math.min(dft, 80);
   /* v2: a ball resting in the collar rough costs extra (Broadie rough minus putting baselines, see rules.ts) */
+  const collar = hole.edgeR(o.x, o.z) < CW ? rules.collarEv : 0;
+  /* v3: putts simulated on the green (src/putt.ts) */
+  if (rules.putt) return puttsAt(hole, o.x, o.z, rules.putt, rules.collarEv) + collar;
   if (rules.collarEv) return puttEV(hole, o.x, o.z, dm, dft) + (hole.edgeR(o.x, o.z) < CW ? rules.collarEv : 0);
   return puttEV(hole, o.x, o.z, dm, dft);
 }
