@@ -18,7 +18,7 @@ scoring), `docs/SOURCES.md` (which numbers are sourced vs invented).
 
 ```bash
 pnpm install
-pnpm test            # engine: golden parity with v118 (~5 s) + physics calibration (~40 s)
+pnpm test            # engine: golden parity with v118 (~5 s) and v2 (~50 s) + physics calibration (~40 s)
 pnpm --filter @pin-high/engine test:fast   # golden parity only
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm legacy:build    # rebuild the prototype into legacy/dist
@@ -30,7 +30,10 @@ pnpm legacy:build    # rebuild the prototype into legacy/dist
   Every function takes the `Hole` explicitly.
 - Seeded randomness only (`mulberry32(hashStr(...))`). RNG call order is part of the output: adding,
   removing or reordering an `r()` call changes every hole.
-- Results must be bit-identical to v118 (`test/golden.test.ts`). Do not reformat arithmetic in ways that
+- Two rule sets (`src/rules.ts`): `V118` must stay bit-identical to the prototype (`test/golden.test.ts`), `V2` to the
+  playtest (`test/golden-v2.test.ts`, captured with `node experiments/playtest/build.cjs` then
+  `node scripts/capture-golden.cjs v2`). Every function takes `rules` last and defaults to `V118`.
+- Results must be bit-identical to their golden file. Do not reformat arithmetic in ways that
   change evaluation order (e.g. `a*b/c` vs `a*(b/c)`); that changes float results.
 - Intentional physics or generator changes: bump `ENGINE_VERSION`, update the thresholds in
   `test/physics.test.ts` if needed, and add a new golden file. Never regenerate `v118.json` to make a test pass.

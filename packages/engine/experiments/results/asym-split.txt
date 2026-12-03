@@ -1,0 +1,2 @@
+{"variant":"asym","name":"swing-based spread: 0.25 + 10 x |swing - 1|, swings 70% to 110.00000000000001%","holes":40,"meanGain":0.233,"medianGain":0.203,"holesGainOver01":22,"holesGainOver025":15,"bestUsesSpinOrShape":36,"typicalMeanCost":1.12,"typicalShareOver15":0.17,"bestHolesOut":26,"seconds":406}
+{"holes":40,"shapeOnlyMeanGain":0.127,"shapeHolesOver01":16,"shapeHolesOver025":6,"bestUsesNonNeutralShape":34,"spinOnlyMeanGain":0.072,"spinHolesOver01":7}

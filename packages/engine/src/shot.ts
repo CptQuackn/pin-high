@@ -5,6 +5,7 @@
 import { BEV, CLUBS, COLLAR, CUPR, CW, DISP, FRM, G, K, SG, SHAPE, SPIN, YD } from './constants.js';
 import type { Hole } from './hole.js';
 import { clamp } from './math.js';
+import { spreadK, V118, type Rules } from './rules.js';
 import type { Outcome, Point, Selection } from './types.js';
 
 /** +1 for a right-hander, -1 for a left-hander (a lefty's draw bends right). */
@@ -28,6 +29,8 @@ export interface ShotGeom {
   curve: number;
   head: number;
   cross: number;
+  /** Signed shape steps, + = the ball bends right (rules V2 only). */
+  ls?: number;
   /** Fraction of the club's stock carry the shot needs. */
   swing: number;
   still: number;
@@ -41,7 +44,7 @@ export interface ShotGeom {
  * The carry is set by the aim spot. The club only decides whether it is reachable and how hard
  * you must swing; out of reach lands short.
  */
-export function geom(hole: Hole, sel: Selection, aim: Point): ShotGeom {
+export function geom(hole: Hole, sel: Selection, aim: Point, rules: Rules = V118): ShotGeom {
   const c = CLUBS[sel.club]!;
   const dx = aim.x - hole.P.x;
   const dz = aim.z - hole.P.z;
@@ -60,17 +63,20 @@ export function geom(hole: Hole, sel: Selection, aim: Point): ShotGeom {
   /* a shot that curves into the crosswind holds its line (-25% drift), one that curves with it is
      pushed more (+25%); placeholder size */
   const ls = SHAPE[sel.shape]!.s * handSign(sel); // + = the ball bends right
-  const sf = 1 + 0.15 * ls * Math.sign(cross);
+  /* V2 (ball-flight sim): shape changes crosswind drift by only ~0.7% per step */
+  const sf = 1 + (rules.shapeWindSim ? 0.007 : 0.15) * ls * Math.sign(cross);
   const curve = ls * 0.045 * dist;
   const wf = 1 + (head >= 0 ? 0.01 : 0.005) * head * swh;
   const wdrift = cross * 0.0035 * dist * sw * sf;
   const drift = wdrift;
   const need = dist * YD * wf;
   const swing = need / c.y;
-  const carry = Math.min(need, c.y) / YD;
-  const land = carry / wf;
+  const reach = rules.maxSwing === 1 ? c.y : c.y * rules.maxSwing;
+  const carry = Math.min(need, reach) / YD;
+  /* V2 (ball-flight sim): curving into a crosswind costs ~0.077% of distance per step per mph */
+  const land = rules.shapeWindSim ? carry / wf + 0.00077 * ls * cross * dist : carry / wf;
   const df = 1 + 1.5 * Math.max(0, swing - 0.95) + 3.5 * Math.max(0, 0.9 - swing);
-  return {
+  const g: ShotGeom = {
     ux,
     uz,
     rx,
@@ -85,11 +91,18 @@ export function geom(hole: Hole, sel: Selection, aim: Point): ShotGeom {
     head,
     cross,
     swing,
-    still: Math.min(dist * YD, c.y) / YD - dist,
+    still: Math.min(dist * YD, reach) / YD - dist,
     sw0: (dist * YD) / c.y,
     sa: DISP * 0.028 * carry * df * SPIN[sel.spin]!.d,
     sl: DISP * 0.024 * carry * df * Math.sqrt(SPIN[sel.spin]!.d),
   };
+  if (rules.swingSpread) {
+    const k = spreadK(swing);
+    g.sa = k * 0.028 * carry * SPIN[sel.spin]!.d;
+    g.sl = k * 0.024 * carry * Math.sqrt(SPIN[sel.spin]!.d);
+  }
+  if (rules.shapeWindSim) g.ls = ls;
+  return g;
 }
 
 export interface Landing extends Point {
@@ -119,12 +132,14 @@ export function roll(
   vz: number,
   rec: number[] | null,
   fine = false,
+  rules: Rules = V118,
 ): Outcome {
   const isFine = !!rec || fine;
   const dt = isFine ? 0.016 : 0.06;
   const af0 = hole.af * FRM;
   const pin = hole.pin;
-  const max = isFine ? 1400 : 250;
+  /* V2: 60 s so every roll finishes (v118 cut rolls off while they were still moving down a slope) */
+  const max = rules.longRolls ? (isFine ? 3750 : 1000) : isFine ? 1400 : 250;
   let af = af0;
   let near: { d: number; v: number } | null = null; // closest pass of the cup that did not drop
   if (rec) rec.push(x, z);
@@ -148,6 +163,11 @@ export function roll(
     const s2 = Math.hypot(nx, nz);
     if (s2 <= af * dt) {
       if (Math.hypot(ax, az) <= af) {
+        /* V2: a ball that stops inside the bevel ring drops (game-feel rule, not sourced) */
+        if (rules.lipDrop && Math.hypot(x - pin.x, z - pin.z) < BEV) {
+          if (rec) rec.push(pin.x, pin.z);
+          return { s: 'holed', x: pin.x, z: pin.z };
+        }
         vx = 0;
         vz = 0;
         break;
@@ -184,7 +204,14 @@ export function roll(
 }
 
 /** Where a shot that lands at L finishes, including landing-spot slope effects on release. */
-export function outcomeAt(hole: Hole, sel: Selection, L: Landing, rec: number[] | null, fine = false): Outcome {
+export function outcomeAt(
+  hole: Hole,
+  sel: Selection,
+  L: Landing,
+  rec: number[] | null,
+  fine = false,
+  rules: Rules = V118,
+): Outcome {
   if (!hole.inIsland(L.x, L.z))
     return hole.inBunker(L.x, L.z) ? { s: 'bunker', x: L.x, z: L.z } : { s: 'water', x: L.x, z: L.z };
   const c = CLUBS[sel.club]!;
@@ -198,15 +225,23 @@ export function outcomeAt(hole: Hole, sel: Selection, L: Landing, rec: number[] 
   const cs = gg[0] * L.rx + gg[1] * L.rz;
   const fr = clamp(1 - 9 * sa, 0.55, 1.7);
   const bk = clamp(1 + 14 * sa, 0.3, 2);
+  if (rules.shapeWindSim) {
+    /* V2 (ball-flight sim): no shape change to roll or bite; the ball keeps its sideways landing speed,
+       .096 x forward per shape step + .023 per mph of crosswind */
+    const g0 = geom(hole, sel, { x: L.x, z: L.z }, rules);
+    const v = (c.rel * sp.m * fr - c.back * sp.b * bk) * Math.sqrt(FRM);
+    const lat = ((0.096 * g0.ls! + 0.023 * g0.cross) * c.rel * sp.m * fr - 1.5 * cs) * Math.sqrt(FRM);
+    return roll(hole, L.x, L.z, L.ux * v + L.rx * lat, L.uz * v + L.rz * lat, rec, fine, rules);
+  }
   const v = (c.rel * sp.m * fr * (1 - 0.12 * sh.s) - c.back * sp.b * bk * (1 + 0.12 * sh.s)) * Math.sqrt(FRM);
   const lat = (0.35 * sh.s * handSign(sel) - 1.5 * cs) * Math.sqrt(FRM);
-  return roll(hole, L.x, L.z, L.ux * v + L.rx * lat, L.uz * v + L.rz * lat, rec, fine);
+  return roll(hole, L.x, L.z, L.ux * v + L.rx * lat, L.uz * v + L.rz * lat, rec, fine, rules);
 }
 
 /** Plans one shot with no dispersion: geometry, landing spot and finish. */
-export function playShot(hole: Hole, sel: Selection, aim: Point, rec: number[] | null = null) {
-  const g = geom(hole, sel, aim);
+export function playShot(hole: Hole, sel: Selection, aim: Point, rec: number[] | null = null, rules: Rules = V118) {
+  const g = geom(hole, sel, aim, rules);
   const L = landFrom(g, aim, 0, 0);
-  const out = outcomeAt(hole, sel, L, rec);
+  const out = outcomeAt(hole, sel, L, rec, false, rules);
   return { geom: g, landing: L, outcome: out };
 }

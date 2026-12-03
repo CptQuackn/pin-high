@@ -1,29 +1,13 @@
 /** Expected strokes after the shot: putting model, penalties, and averaging over dispersion samples. */
 import { CW, DANGER, FT, PUTT, WATER_EV } from './constants.js';
 import type { Hole } from './hole.js';
-import { clamp, gauss, lerp, mulberry32 } from './math.js';
+import { clamp, lerp } from './math.js';
+import { V118, type Rules } from './rules.js';
+import type { Samples } from './samples.js';
 import { geom, landFrom, outcomeAt } from './shot.js';
 import type { Outcome, Point, Selection } from './types.js';
 
-/** Dispersion samples: pairs of standard normals along / across the line. */
-export interface Samples {
-  g1: number[];
-  g2: number[];
-}
-
-/** One sample with no spread: the deterministic shot. */
-export const Z0: Samples = { g1: [0], g2: [0] };
-
-export function makeZ(n: number, seed: number): Samples {
-  const r = mulberry32(seed);
-  const a: number[] = [];
-  const b: number[] = [];
-  for (let i = 0; i < n; i++) {
-    a.push(gauss(r));
-    b.push(gauss(r));
-  }
-  return { g1: a, g2: b };
-}
+export { makeZ, Z0, type Samples } from './samples.js';
 
 /** Expected putts from (x, z), dm metres / dft feet from the pin, with slope and danger terms. */
 export function puttEV(hole: Hole, x: number, z: number, dm: number, dft: number): number {
@@ -72,21 +56,31 @@ export function puttEV(hole: Hole, x: number, z: number, dm: number, dft: number
 }
 
 /** Expected strokes to hole out from an outcome. */
-export function evOf(hole: Hole, o: Outcome): number {
+export function evOf(hole: Hole, o: Outcome, rules: Rules = V118): number {
   if (o.s === 'holed') return 0;
   if (o.s === 'water') return WATER_EV;
   const dm = Math.hypot(o.x - hole.pin.x, o.z - hole.pin.z);
   const dft = dm * FT;
   if (o.s === 'bunker') return 2.45 + 0.006 * Math.min(dft, 80);
+  /* v2: a ball resting in the collar rough costs extra (Broadie rough minus putting baselines, see rules.ts) */
+  if (rules.collarEv) return puttEV(hole, o.x, o.z, dm, dft) + (hole.edgeR(o.x, o.z) < CW ? rules.collarEv : 0);
   return puttEV(hole, o.x, o.z, dm, dft);
 }
 
 /** Expected strokes after a decision, averaged over the dispersion samples Z. */
-export function evChoice(hole: Hole, sel: Selection, aim: Point, Z: Samples, fine = false): number {
-  const g = geom(hole, sel, aim);
+export function evChoice(
+  hole: Hole,
+  sel: Selection,
+  aim: Point,
+  Z: Samples,
+  fine = false,
+  rules: Rules = V118,
+): number {
+  const g = geom(hole, sel, aim, rules);
   let s = 0;
   const n = Z.g1.length;
-  for (let i = 0; i < n; i++) s += evOf(hole, outcomeAt(hole, sel, landFrom(g, aim, Z.g1[i]!, Z.g2[i]!), null, fine));
+  for (let i = 0; i < n; i++)
+    s += evOf(hole, outcomeAt(hole, sel, landFrom(g, aim, Z.g1[i]!, Z.g2[i]!), null, fine, rules), rules);
   return s / n;
 }
 
@@ -99,8 +93,15 @@ export interface HazardShare {
 }
 
 /** Share of samples that finish in sand / water / the cup, and the average leave. */
-export function hazOf(hole: Hole, sel: Selection, aim: Point, Z: Samples, fine = false): HazardShare {
-  const g = geom(hole, sel, aim);
+export function hazOf(
+  hole: Hole,
+  sel: Selection,
+  aim: Point,
+  Z: Samples,
+  fine = false,
+  rules: Rules = V118,
+): HazardShare {
+  const g = geom(hole, sel, aim, rules);
   const n = Z.g1.length;
   let sand = 0;
   let water = 0;
@@ -108,7 +109,7 @@ export function hazOf(hole: Hole, sel: Selection, aim: Point, Z: Samples, fine =
   let ft = 0;
   let m = 0;
   for (let i = 0; i < n; i++) {
-    const o = outcomeAt(hole, sel, landFrom(g, aim, Z.g1[i]!, Z.g2[i]!), null, fine);
+    const o = outcomeAt(hole, sel, landFrom(g, aim, Z.g1[i]!, Z.g2[i]!), null, fine, rules);
     if (o.s === 'water') {
       water++;
       continue;

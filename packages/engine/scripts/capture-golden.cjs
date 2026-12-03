@@ -10,8 +10,13 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+/* `node capture-golden.cjs v2` captures from the playtest engine instead (experiments/playtest/build.cjs patches the
+   v118 engine and writes dist/engine-v2.js; run that first) into test/golden/v2.json. */
+const V2 = process.argv[2] === 'v2';
 const legacy = path.join(__dirname, '../../../legacy/src/js');
-const engineSrc = fs.readFileSync(path.join(legacy, '00-engine.js'), 'utf8');
+const engineSrc = V2
+  ? fs.readFileSync(path.join(__dirname, '../experiments/playtest/dist/engine-v2.js'), 'utf8')
+  : fs.readFileSync(path.join(legacy, '00-engine.js'), 'utf8');
 const scoringSrc = fs.readFileSync(path.join(legacy, '60-result-scoring.js'), 'utf8');
 
 /* Scoring code lives in the UI file; take only the pure parts. */
@@ -19,7 +24,8 @@ const scoreBlock = scoringSrc.slice(scoringSrc.indexOf('const SCORE_PTS'), scori
 const typicalFn = /function typicalShot\(\)\{[\s\S]*?\n\}/.exec(scoringSrc);
 if (!scoreBlock || !typicalFn) throw new Error('capture-golden: scoring code not found in 60-result-scoring.js');
 
-const API_EXPORT = `;this.API={makeHole,geom,landFrom,outcomeAt,roll,evChoice,hazOf,analyze,makeZ,mulberry32,hashStr,gauss,Z0,
+const API_EXPORT = `;this.API={makeHole,geom,landFrom,outcomeAt,roll,evChoice,evOf,hazOf,analyze,makeZ,mulberry32,hashStr,gauss,Z0,
+  ZA:typeof ZA==='undefined'?Z0:ZA,linScore:typeof linScore==='undefined'?null:linScore,scoreMix:typeof scoreMix==='undefined'?null:scoreMix,
   CLUBS,SPIN,SHAPE,NEU,totalScore,tierOf,nextTier,typicalShot,
   setH:h=>{H=h;},setHand:v=>{HAND=v;},setFine:v=>{FINE=v;}};`;
 
@@ -83,13 +89,14 @@ for (const key of dayKeys) {
     const rec = [];
     const fine = A.outcomeAt(sel, Ld, rec);
     const evCoarse = A.evChoice(sel, aim, A.Z0);
+    const evSpread = V2 ? A.evChoice(sel, aim, A.ZA) : undefined;
     const hzCoarse = A.hazOf(sel, aim, A.Z0);
     A.setFine(true);
     const evFine = A.evChoice(sel, aim, A.Z0);
     A.setFine(false);
     out.shots.push({
       sel, aim, geom: plain(g), landing: plain(Ld), coarse: plain(coarse), fine: plain(fine),
-      rec: { n: rec.length, sum: rec.reduce((a, b) => a + b, 0), last: rec.slice(-2) }, evCoarse, evFine, hzCoarse,
+      rec: { n: rec.length, sum: rec.reduce((a, b) => a + b, 0), last: rec.slice(-2) }, evCoarse, evFine, hzCoarse, evSpread,
     });
   }
   holes.push(out);
@@ -103,6 +110,20 @@ function runAnalysis(E, H, sel, aim) {
   let r, yields = 0;
   while (!(r = it.next()).done) yields++;
   const res = r.value;
+  if (V2) {
+    const out = E.outcomeAt({ club: sel.club, spin: sel.spin, shape: sel.shape, hand: sel.hand }, E.landFrom(E.geom(sel, aim), aim, 0, 0), null);
+    const cost = Math.max(0, res.mine - res.pro.ev2);
+    const ball = Math.max(0, E.evOf(out) - res.pro.ev2);
+    const total = out.s === 'water' ? 0 : out.s === 'holed' ? 1000 : E.scoreMix(E.linScore(cost, res.pro.ev2), E.linScore(ball, res.pro.ev2));
+    E.setHand('R');
+    return {
+      yields,
+      best: { ev: res.best.ev, ev2: res.best.ev2, sel: plain(res.best.sel), aim: pt(res.best.aim) },
+      mine: res.mine, hz: plain(res.hz),
+      heat: { nx: res.heat.nx, step: res.heat.step, S: res.heat.S, min: res.heat.min, vals: heatArr(res.heat.vals) },
+      score: { cost, ball, out: plain(out), total },
+    };
+  }
   const ty = E.typicalShot();
   const avgCost = Math.max(0, E.evChoice(ty.sel, ty.aim, E.Z0) - res.pro.ev2);
   const tyHz = E.hazOf(ty.sel, ty.aim, E.Z0);
@@ -136,16 +157,22 @@ for (const key of [dayKeys[1], dayKeys[8]]) {
 }
 
 const scoring = [];
+if (V2) {
+  for (const cost of [0, 0.01, 0.1, 0.42, 1, 1.3, 2.6, 3, 5])
+    for (const best of [0, 1, 1.4, 2, 3.4, 4]) scoring.push({ cost, best, lin: A.linScore(cost, best) });
+  for (const [d, b] of [[0, 0], [1000, 0], [774, 1000], [501, 500], [999, 1000]]) scoring.push({ dec: d, ball: b, mix: A.scoreMix(d, b) });
+} else
 for (const cost of [0, 0.004, 0.01, 0.03, 0.1, 0.15, 0.25, 0.4, 0.62, 0.8, 1.3, 2, 2.6, 3.5, 5])
   for (const avg of [null, 0, 0.1, 0.25, 0.5, 1, 2]) scoring.push({ cost, avg, total: A.totalScore(cost, avg) });
 const tiers = [];
+if (!V2)
 for (const s of [0, 60, 249, 250, 449, 450, 619, 620, 779, 780, 899, 900, 984, 985, 1000])
   tiers.push({ s, tier: A.tierOf(s).n, next: (A.nextTier(s) || [null])[0] });
 
 const rngs = { hash: ['', 'pinhigh:2026-03-01', 'x'].map((s) => [s, A.hashStr(s)]), mulberry: [], gauss: [], makeZ: plain(A.makeZ(5, 99)) };
 { const r = A.mulberry32(12345); for (let i = 0; i < 8; i++) rngs.mulberry.push(r()); const g = A.mulberry32(5); for (let i = 0; i < 8; i++) rngs.gauss.push(A.gauss(g)); }
 
-const outFile = path.join(__dirname, '../test/golden/v118.json');
+const outFile = path.join(__dirname, V2 ? '../test/golden/v2.json' : '../test/golden/v118.json');
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
-fs.writeFileSync(outFile, JSON.stringify({ source: 'prototype v118 (legacy/src/js)', holes, analyses, scoring, tiers, rngs }));
+fs.writeFileSync(outFile, JSON.stringify({ source: V2 ? 'playtest engine (experiments/playtest/build.cjs patches on v118)' : 'prototype v118 (legacy/src/js)', holes, analyses, scoring, tiers, rngs }));
 console.log('wrote', path.relative(process.cwd(), outFile), (fs.statSync(outFile).size / 1024).toFixed(0) + ' KB');
