@@ -1,17 +1,24 @@
-/* eslint-disable */
-// @ts-nocheck
 /*
  * The 3D hole screen. Ported from the v118 prototype (legacy/src/js/10..70 and body.html) with the playtest
  * changes of 2026-11-30 (experiments/playtest/build.cjs: layout B, spread ring, no sound, V2 scoring) and wired
- * to @pin-high/engine with rules V3 (V2 plus simulated putting). The legacy code relied on engine globals; the shim at the top of
- * mountHole() gives it the same names, bound to this hole and V3.
+ * to @pin-high/engine with rules V3 (V2 plus simulated putting).
  *
- * Debt: untyped (ts-nocheck), kept close to the prototype so the port could be checked line by line. Splitting it into typed modules (scene, camera/aim, controls, flight, result) is the next step.
+ * mountHole() builds the shared context (ctx.ts) and hands it to each module in turn:
+ *   scene    renderer, island, hazards, grass, wind ribbons, pin, aim marker, ball and trail
+ *   surface  the green's texture: slope tint, grid, heat map
+ *   camera   orbit/zoom, taps on the green
+ *   aim      aim point, spread ellipse, aim line, readouts
+ *   controls club/spin/shape pickers, in-hole menu
+ *   shot     shot planning, flight, effects, scoring and the result card
+ *   loop     analysis stepping and ball animation
+ *   flow     slope flow blobs, direction/wind badges, the frame loop
+ *   after    result buttons, toasts
  */
-import * as THREE from 'three';
 import * as E from '@pin-high/engine';
 import BODY from './body.html?raw';
 import './hole.css';
+import { $, RULES, type Core, type HoleCtx, type HoleState } from './ctx';
+import type { HoleOptions, HoleScreen } from './index';
 import { initScene } from './scene';
 import { initSurface } from './surface';
 import { initCamera } from './camera';
@@ -22,107 +29,65 @@ import { initLoop } from './loop';
 import { initFlow } from './flow';
 import { initAfter } from './after';
 
-export function mountHole(opts) {
-  const hs = { opts };
+export function mountHole(opts: HoleOptions): HoleScreen {
   const root = opts.root;
   root.id = 'hole';
   root.innerHTML = BODY;
-  hs.alive = true;
-  const offs = [];
-  const on = (t, ev, fn, o) => {
+  const offs: (() => void)[] = [];
+  const on = (t: EventTarget, ev: string, fn: (e: Event) => void, o?: AddEventListenerOptions | boolean) => {
     t.addEventListener(ev, fn, o);
     offs.push(() => t.removeEventListener(ev, fn, o));
   };
 
-  /* ---------- engine shim: legacy global names, bound to this hole and rules V3 ---------- */
-  const R = E.V3;
-  const { YD, FT, G, K, SG, FRM, CW, COLLAR, CUPR, BEV, CLUBS, SPIN, SHAPE, NEU, WATER_EV, clamp, lerp, gauss } = E;
-  const VE = 5,
-    TH = 0.48,
-    PB = 2.6; /* legacy view constants: vertical exaggeration of the green, island slab thickness (m), roll playback speed */
-  hs.H = null;
-  hs.HAND = opts.hand === 'L' ? 'L' : 'R';
-  const withHand = (sel) => (sel.hand ? sel : Object.assign({}, sel, { hand: hs.HAND }));
-  const handSign = (sel) => (((sel && sel.hand) || hs.HAND) === 'L' ? -1 : 1);
-  const geom = (sel, aim) => E.geom(hs.H, withHand(sel), aim, R);
-  const landFrom = E.landFrom;
-  const outcomeAt = (sel, L, rec) => E.outcomeAt(hs.H, withHand(sel), L, rec, false, R);
-  const evOf = (o) => E.evOf(hs.H, o, R);
-  const analyze = (sel, aim) => E.analyze(hs.H, withHand(sel), aim, { rules: R });
-  const SPREAD = 'swing',
-    MAXSW = R.maxSwing,
-    MINSW = R.minSwing;
-
-  const $ = (id) => document.getElementById(id);
-  const pad = (n) => String(n).padStart(2, '0');
-  const custom = opts.mode === 'practice'; /* practice: replay the hole and see the best shot */
-  const dateStr = opts.key,
-    dateLabel = opts.label;
-  hs.H = E.makeHole(dateStr);
-
-  const state = {
+  const H = E.makeHole(opts.key);
+  const state: HoleState = {
     club: 2,
     spin: 1,
-    shape: NEU,
-    aim: { x: hs.H.pin.x, z: hs.H.pin.z },
+    shape: E.NEU,
+    aim: { x: H.pin.x, z: H.pin.z },
     phase: 'aim',
     slope: true,
     acc: false,
     heat: null,
     showHeat: false,
-    practice: custom,
+    practice: opts.mode === 'practice',
     anim: null,
     outcome: null,
     result: null,
     job: null,
   };
-
-  Object.assign(hs, {
+  const core: Core = {
+    opts,
     root,
     offs,
     on,
-    R,
-    YD,
-    FT,
-    CW,
-    CUPR,
-    CLUBS,
-    SPIN,
-    SHAPE,
-    NEU,
-    WATER_EV,
-    clamp,
-    lerp,
-    gauss,
-    VE,
-    TH,
-    PB,
-    geom,
-    landFrom,
-    outcomeAt,
-    evOf,
-    analyze,
-    SPREAD,
-    MAXSW,
-    MINSW,
-    $,
-    custom,
-    dateLabel,
+    alive: true,
+    H,
+    HAND: opts.hand === 'L' ? 'L' : 'R',
     state,
-  });
-  initScene(hs);
-  initSurface(hs);
-  initCamera(hs);
-  initAim(hs);
+    custom: opts.mode === 'practice' /* practice: replay the hole and see the best shot */,
+    dateLabel: opts.label,
+    geom: (sel, aim) => E.geom(hs.H, withHand(sel), aim, RULES),
+    outcomeAt: (sel, L, rec) => E.outcomeAt(hs.H, withHand(sel), L, rec, false, RULES),
+    evOf: (o) => E.evOf(hs.H, o, RULES),
+    analyze: (sel, aim) => E.analyze(hs.H, withHand(sel), aim, { rules: RULES }),
+  };
+  const withHand = (sel: E.Selection): E.Selection => (sel.hand ? sel : Object.assign({}, sel, { hand: hs.HAND }));
+  /* the modules fill in the rest of the context; nothing reads a module's part before that module is built */
+  const hs = core as HoleCtx;
+  Object.assign(hs, initScene(hs));
+  Object.assign(hs, initSurface(hs));
+  Object.assign(hs, initCamera(hs));
+  Object.assign(hs, initAim(hs));
   initControls(hs);
-  initShot(hs);
-  initLoop(hs);
-  initFlow(hs);
-  initAfter(hs);
+  Object.assign(hs, initShot(hs));
+  Object.assign(hs, initLoop(hs));
+  Object.assign(hs, initFlow(hs));
+  Object.assign(hs, initAfter(hs));
 
   /* ---------- boot ---------- */
-  $('holeSub').textContent = 'Par 3 · ' + hs.H.type + ' · ' + dateLabel;
-  $('dPin').textContent = hs.H.pinYd;
+  $('holeSub').textContent = 'Par 3 · ' + hs.H.type + ' · ' + hs.dateLabel;
+  $('dPin').textContent = String(hs.H.pinYd);
   $('sStimp').textContent = hs.H.stimp.toFixed(1);
   {
     const W = hs.H.wind,
@@ -132,10 +97,10 @@ export function mountHole(opts) {
   $('modeChip').textContent = opts.chip;
   (function init() {
     /* default club: the one that needs a comfortable swing to the pin, so the first shot is playable */
-    const need = geom({ club: 0, spin: 1, shape: NEU }, state.aim).dist * YD;
+    const need = hs.geom({ club: 0, spin: 1, shape: E.NEU }, state.aim).dist * E.YD;
     let bi = 0,
       bd = 1e9;
-    CLUBS.forEach((c, i) => {
+    E.CLUBS.forEach((c, i) => {
       const d = Math.abs(need / c.y - 0.95);
       if (d < bd) {
         bd = d;
@@ -164,9 +129,9 @@ export function mountHole(opts) {
       /* the shot was already taken: show where it finished and score it */
       const p = opts.pending;
       hs.replayShot(p.sel, p.aim, { g1: p.g1, g2: p.g2 });
-      state.job = analyze(p.sel, p.aim);
+      state.job = hs.analyze(p.sel, p.aim);
       $('pick').hidden = true;
-      $('shoot').disabled = true;
+      $<HTMLButtonElement>('shoot').disabled = true;
       hs.beginResultUI();
       hs.showOutcome();
       requestAnimationFrame(hs.resize);
@@ -175,51 +140,51 @@ export function mountHole(opts) {
 
     /* layout B: tapping the club, spin or shape card opens its choices in a sheet */
     {
-      {
-        const sh = $('bSheet'),
-          btn = { club: $('bClub'), spin: $('bSpin'), shape: $('bShape') },
-          T = { club: 'Club', spin: 'Spin', shape: 'Shape' };
-        const badges = () => {
-          if (innerWidth >= 700) return;
-          const top = (sh.hidden ? $('dock') : sh).getBoundingClientRect().top;
-          for (const dm of [$('dirM'), $('windM')]) dm.style.bottom = Math.round(innerHeight - top + 6) + 'px';
-        };
-        const close = () => {
-          sh.hidden = true;
-          badges();
-          for (const k in btn) btn[k].setAttribute('aria-expanded', 'false');
-        };
-        const open = (k) => {
-          if (state.phase !== 'aim') return;
-          if (!sh.hidden && sh.dataset.k === k) {
-            close();
-            return;
-          }
-          sh.dataset.k = k;
-          $('bSheetT').textContent = T[k];
-          sh.hidden = false;
-          badges();
-          for (const j in btn) btn[j].setAttribute('aria-expanded', String(j === k));
-          if (k === 'club') {
-            const rl = $('clubs'),
-              on = rl.querySelector('.club[aria-pressed="true"]');
-            if (on) rl.scrollLeft = on.offsetLeft - (rl.clientWidth - on.offsetWidth) / 2;
-          }
-        };
-        for (const k in btn) btn[k].addEventListener('click', () => open(k));
-        $('bDone').addEventListener('click', () => {
+      type Sheet = 'club' | 'spin' | 'shape';
+      const sh = $('bSheet'),
+        btn: Record<Sheet, HTMLElement> = { club: $('bClub'), spin: $('bSpin'), shape: $('bShape') },
+        T: Record<Sheet, string> = { club: 'Club', spin: 'Spin', shape: 'Shape' },
+        keys = Object.keys(btn) as Sheet[];
+      const badges = () => {
+        if (innerWidth >= 700) return;
+        const top = (sh.hidden ? $('dock') : sh).getBoundingClientRect().top;
+        for (const dm of [$('dirM'), $('windM')]) dm.style.bottom = Math.round(innerHeight - top + 6) + 'px';
+      };
+      const close = () => {
+        sh.hidden = true;
+        badges();
+        for (const k of keys) btn[k].setAttribute('aria-expanded', 'false');
+      };
+      const open = (k: Sheet) => {
+        if (state.phase !== 'aim') return;
+        if (!sh.hidden && sh.dataset.k === k) {
           close();
-        });
-        sh.addEventListener('click', (e) => {
-          if (e.target.closest('[data-k] button')) {
-            setTimeout(() => {
-              close();
-              hs.refresh();
-            }, 120);
-          }
-        });
-        $('shoot').addEventListener('click', close, true);
-      }
+          return;
+        }
+        sh.dataset.k = k;
+        $('bSheetT').textContent = T[k];
+        sh.hidden = false;
+        badges();
+        for (const j of keys) btn[j].setAttribute('aria-expanded', String(j === k));
+        if (k === 'club') {
+          const rl = $('clubs'),
+            on = rl.querySelector<HTMLElement>('.club[aria-pressed="true"]');
+          if (on) rl.scrollLeft = on.offsetLeft - (rl.clientWidth - on.offsetWidth) / 2;
+        }
+      };
+      for (const k of keys) btn[k].addEventListener('click', () => open(k));
+      $('bDone').addEventListener('click', () => {
+        close();
+      });
+      sh.addEventListener('click', (e) => {
+        if ((e.target as Element).closest('[data-k] button')) {
+          setTimeout(() => {
+            close();
+            hs.refresh();
+          }, 120);
+        }
+      });
+      $('shoot').addEventListener('click', close, true);
     }
   })();
 
@@ -232,7 +197,9 @@ export function mountHole(opts) {
       hs.renderer.dispose();
       try {
         hs.renderer.forceContextLoss();
-      } catch (e) {}
+      } catch {
+        /* context already gone */
+      }
       root.innerHTML = '';
     },
   };

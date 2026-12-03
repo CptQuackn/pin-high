@@ -1,11 +1,10 @@
-/* eslint-disable */
-// @ts-nocheck
 import * as THREE from 'three';
 import * as E from '@pin-high/engine';
+import { type HoleCtx, type SceneApi, $, buf, touch, VE, TH, TAU, ELL, TR } from './ctx';
 
-export function initScene(hs) {
+export function initScene(hs: HoleCtx): Omit<SceneApi, 'flagUpd' | 'wfxT'> {
   /* ---------- renderer / scene ---------- */
-  const cv = hs.$('gl');
+  const cv = $<HTMLCanvasElement>('gl');
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   const scene = new THREE.Scene();
@@ -17,17 +16,16 @@ export function initScene(hs) {
   const fill = new THREE.DirectionalLight(0xb8c4e0, 0.85);
   fill.position.set(14, -20, 18);
   scene.add(fill);
-  const yTop = (x, z) => hs.VE * hs.H.hv(x, z);
+  const yTop = (x: number, z: number) => VE * hs.H.hv(x, z);
 
   /* island mesh */
   const S = hs.H.S,
     NR = 120,
-    NS = 360,
-    TAU = Math.PI * 2;
+    NS = 360;
   function buildIsland() {
-    const pos = [],
-      uv = [],
-      idx = [];
+    const pos: number[] = [],
+      uv: number[] = [],
+      idx: number[] = [];
     pos.push(0, yTop(0, 0), 0);
     for (let i = 1; i <= NR; i++) {
       const f = i / NR;
@@ -40,7 +38,7 @@ export function initScene(hs) {
       }
     }
     for (let n = 0; n < pos.length / 3; n++) uv.push((pos[3 * n] + S) / (2 * S), (pos[3 * n + 2] + S) / (2 * S));
-    const rv = (i, k) => 1 + (i - 1) * NS + (k % NS);
+    const rv = (i: number, k: number) => 1 + (i - 1) * NS + (k % NS);
     for (let k = 0; k < NS; k++) idx.push(0, rv(1, k + 1), rv(1, k));
     for (let i = 1; i < NR; i++)
       for (let k = 0; k < NS; k++) {
@@ -69,19 +67,19 @@ export function initScene(hs) {
   function buildSkirt() {
     const M = 26,
       NK = NS,
-      pos = [],
-      col = [],
-      idx = [];
+      pos: number[] = [],
+      col: number[] = [],
+      idx: number[] = [];
     const cTop = new THREE.Color(0x322a20),
       cMid = new THREE.Color(0x251f1b),
       cLow = new THREE.Color(0x151419),
       cA = new THREE.Color(0x3a3126),
       cc = new THREE.Color();
-    const nz = (th, f, sd) =>
+    const nz = (th: number, f: number, sd: number) =>
       Math.sin(5 * th + 3 * f + sd) * 0.5 +
       Math.sin(9 * th - 2.3 * f + sd * 2) * 0.3 +
       Math.sin(17 * th + 5.1 * f - sd) * 0.2;
-    const ring = (j, k) => j * NK + (k % NK);
+    const ring = (j: number, k: number) => j * NK + (k % NK);
     for (let j = 0; j <= M; j++) {
       const f = j / M,
         band = Math.floor(f * 9) % 2;
@@ -98,7 +96,7 @@ export function initScene(hs) {
         const ex = Math.cos(th) * ro,
           ez = Math.sin(th) * ro,
           y0 = yTop(ex, ez);
-        const drop = hs.TH + 4.6 * Math.sin(aa) * (1 + 0.1 * nz(th, 0, 4)) + 0.3 * r * f;
+        const drop = TH + 4.6 * Math.sin(aa) * (1 + 0.1 * nz(th, 0, 4)) + 0.3 * r * f;
         pos.push(ex * sc, y0 - drop, ez * sc);
         const sh = 1 + 0.12 * nz(th, f, 9);
         col.push(cc.r * sh, cc.g * sh, cc.b * sh);
@@ -113,7 +111,7 @@ export function initScene(hs) {
         idx.push(a, b, c, b, d, c);
       }
     const cb = pos.length / 3;
-    pos.push(0, yTop(0, 0) - hs.TH - 4.9, 0);
+    pos.push(0, yTop(0, 0) - TH - 4.9, 0);
     col.push(cLow.r * 0.8, cLow.g * 0.8, cLow.b * 0.8);
     for (let k = 0; k < NK; k++) idx.push(cb, ring(M, k), ring(M, k + 1));
     const g = new THREE.BufferGeometry();
@@ -121,21 +119,20 @@ export function initScene(hs) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   }
   scene.add(buildSkirt());
   /* vertical slab edge: turf lip over soil */
   (function () {
-    const pos = [],
-      col = [],
-      idx = [],
+    const pos: number[] = [],
+      col: number[] = [],
+      idx: number[] = [],
       lip = new THREE.Color().setRGB(0.1, 0.24, 0.17),
       mid = new THREE.Color(0x2c2a1f),
       bot = new THREE.Color(0x322a20),
       cc = new THREE.Color(),
       R = 3;
     for (let j = 0; j <= R; j++) {
-      const f = j / R;
       if (j === 0) cc.copy(lip);
       else if (j === 1) cc.copy(lip);
       else if (j === 2) cc.copy(mid);
@@ -146,7 +143,7 @@ export function initScene(hs) {
           ex = Math.cos(th) * ro,
           ez = Math.sin(th) * ro,
           y0 = yTop(ex, ez);
-        const y = j === 0 ? y0 : y0 - hs.TH * (j === 1 ? 0.3 : j === 2 ? 0.62 : 1);
+        const y = j === 0 ? y0 : y0 - TH * (j === 1 ? 0.3 : j === 2 ? 0.62 : 1);
         pos.push(ex, y, ez);
         col.push(cc.r, cc.g, cc.b);
       }
@@ -169,27 +166,15 @@ export function initScene(hs) {
 
   /* hazards beside the green: sand bunkers and ponds, each a small sunken patch attached to the island edge */
   const HZ = (function () {
-    const NA = 72,
-      lip = [0.21, 0.42, 0.29],
-      turf = [0.15, 0.33, 0.23];
-    const kinds = {
-      sand: { f: [0.86, 0.76, 0.52], e: [0.72, 0.62, 0.42] },
-      water: { f: [0.16, 0.48, 0.62], e: [0.12, 0.38, 0.52] },
-    };
-    const rock = [
-      [0.4, 0.33, 0.25],
-      [0.3, 0.26, 0.23],
-      [0.2, 0.19, 0.23],
-    ];
     /* the hazards themselves are painted into the island texture and sunk into its surface */
     /* an island green stands in water */
-    let ring = null;
+    let ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] | null = null;
     if (hs.H.waterAround) {
       const wy = -1.7,
         R = hs.H.Rmax * 2.3;
       const cv = document.createElement('canvas');
       cv.width = cv.height = 256;
-      const cx = cv.getContext('2d'),
+      const cx = cv.getContext('2d')!,
         gr = cx.createRadialGradient(128, 128, 40, 128, 128, 128);
       gr.addColorStop(0, 'rgba(44,102,112,.95)');
       gr.addColorStop(0.55, 'rgba(44,102,112,.8)');
@@ -204,7 +189,7 @@ export function initScene(hs) {
       w.position.y = wy;
       w.renderOrder = -1;
       scene.add(w);
-      ring = [0, 1, 2].map((i) => {
+      ring = [0, 1, 2].map(() => {
         const m = new THREE.Mesh(
           new THREE.RingGeometry(0.97, 1, 96),
           new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }),
@@ -216,7 +201,7 @@ export function initScene(hs) {
       });
     }
     return {
-      update(now) {
+      update(now: number) {
         if (!ring) return;
         const t = now / 1000;
         ring.forEach((m, i) => {
@@ -247,12 +232,12 @@ export function initScene(hs) {
         [0.68, 0.27],
         [1, 0.23],
       ],
-      pos = [],
-      col = [],
-      idx = [],
+      pos: number[] = [],
+      col: number[] = [],
+      idx: number[] = [],
       dk = [1, 1, 1],
       lt = [1, 1, 1];
-    lv.forEach(([y, w], k) => {
+    lv.forEach(([y, w]) => {
       const z = 0.35 * y * y,
         c = dk.map((d, q) => d + (lt[q] - d) * y);
       if (w > 0) {
@@ -271,13 +256,13 @@ export function initScene(hs) {
     bg.computeVertexNormals();
     let per = 0;
     for (let k = 0; k < 720; k++) per += (hs.H.outline((k / 720) * TAU) * TAU) / 720;
-    const nMain = Math.min(42000, Math.round(per * hs.CW * 36)),
+    const nMain = Math.min(42000, Math.round(per * E.CW * 36)),
       nCol = hs.H.hazards.reduce(
-        (a, h) => a + Math.round(TAU * Math.sqrt((h.aT * h.aT + h.aN * h.aN) / 2) * hs.CW * 60),
+        (a, h) => a + Math.round(TAU * Math.sqrt((h.aT * h.aT + h.aN * h.aN) / 2) * E.CW * 60),
         0,
       ),
       n = nMain + nCol,
-      mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+      mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const U = {
       uT: { value: 0 },
       uWind: { value: new THREE.Vector2(hs.H.wind.x, hs.H.wind.z) },
@@ -307,7 +292,7 @@ export function initScene(hs) {
       ps = new THREE.Vector3(),
       ey = new THREE.Vector3(0, 1, 0),
       c = new THREE.Color();
-    const PAL = [
+    const PAL: [number, number, number][] = [
       [0.19, 0.385, 0.265],
       [0.21, 0.42, 0.29],
       [0.23, 0.455, 0.315],
@@ -316,7 +301,7 @@ export function initScene(hs) {
     for (let t = 0; t < nMain * 3 && put < nMain; t++) {
       const th = rn() * TAU,
         ro = hs.H.outline(th),
-        fe = 0.04 + rn() * (hs.CW - 0.04),
+        fe = 0.04 + rn() * (E.CW - 0.04),
         r = ro - fe,
         x = Math.cos(th) * r,
         z = Math.sin(th) * r;
@@ -324,7 +309,7 @@ export function initScene(hs) {
         continue; /* no rim grass between the green and a hazard */
       const hgt = 0.16 + rn() * 0.14; /* short: about 0.16 to 0.3 */
       q.setFromAxisAngle(ey, rn() * TAU);
-      sc.set(hgt * 0.9, hgt * (0.85 + (0.3 * fe) / hs.CW), hgt * 0.9);
+      sc.set(hgt * 0.9, hgt * (0.85 + (0.3 * fe) / E.CW), hgt * 0.9);
       ps.set(x, yTop(x, z) - 0.01, z);
       m4.compose(ps, q, sc);
       mesh.setMatrixAt(put, m4);
@@ -334,11 +319,11 @@ export function initScene(hs) {
     }
     /* grass wraps around each hazard instead: a collar following the edge of the sand or pond */
     for (const h of hs.H.hazards) {
-      const cnt = Math.round(TAU * Math.sqrt((h.aT * h.aT + h.aN * h.aN) / 2) * hs.CW * 60),
+      const cnt = Math.round(TAU * Math.sqrt((h.aT * h.aT + h.aN * h.aN) / 2) * E.CW * 60),
         rm = Math.sqrt(h.aT * h.aN);
       for (let t = 0; t < cnt; t++) {
         const f = rn() * TAU,
-          w = 1.07 + (rn() * hs.CW) / rm,
+          w = 1.07 + (rn() * E.CW) / rm,
           wb = 1 + 0.07 * Math.sin(3 * f + h.ph) + 0.04 * Math.sin(5 * f + 2 * h.ph),
           u = Math.cos(f) * h.aT * wb * w,
           v = Math.sin(f) * h.aN * wb * w,
@@ -353,7 +338,7 @@ export function initScene(hs) {
         const fe = (w - 1.07) * rm,
           hgt = 0.16 + rn() * 0.14;
         q.setFromAxisAngle(ey, rn() * TAU);
-        sc.set(hgt * 0.9, hgt * (0.85 + (0.3 * fe) / hs.CW), hgt * 0.9);
+        sc.set(hgt * 0.9, hgt * (0.85 + (0.3 * fe) / E.CW), hgt * 0.9);
         ps.set(x, yTop(x, z) - 0.01, z);
         m4.compose(ps, q, sc);
         mesh.setMatrixAt(put, m4);
@@ -364,11 +349,11 @@ export function initScene(hs) {
     }
     mesh.count = put;
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return {
-      update(now) {
+      update(now: number) {
         U.uT.value = now / 1000;
       },
     };
@@ -378,7 +363,7 @@ export function initScene(hs) {
   (function () {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
-    const x = c.getContext('2d');
+    const x = c.getContext('2d')!;
     const g = x.createRadialGradient(64, 64, 6, 64, 64, 62);
     g.addColorStop(0, 'rgba(0,0,0,.34)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -397,6 +382,34 @@ export function initScene(hs) {
   /* wind ribbons in three sizes (5 medium, 7 small): thin, tapered, soft-edged bands with a bright head and a long fading tail.
    Each sweeps downwind on one gentle curve, always turned to face the camera, over the island only, fading in and out.
    They show direction and strength only; the wind itself stays constant. */
+  interface RibbonSize {
+    c: number;
+    ln: number;
+    wd: number;
+    h: [number, number];
+    life: [number, number];
+    sp: number;
+    op: number;
+    am: number;
+  }
+  interface Ribbon {
+    S: RibbonSize;
+    g: THREE.BufferGeometry;
+    m: THREE.ShaderMaterial;
+    x: number;
+    z: number;
+    tr: number;
+    h: number;
+    age: number;
+    life: number;
+    k: number;
+    ln: number;
+    amp: number;
+    ph: number;
+    wd: number;
+    cu: number;
+    spawn(first: boolean): void;
+  }
   const WFX = (function () {
     const M = 28,
       W = hs.H.wind,
@@ -404,10 +417,12 @@ export function initScene(hs) {
       rz = W.x,
       sp0 = 0.8 + 0.32 * W.mph,
       L0 = 2.2 + 0.35 * W.mph,
-      out = [];
-    const SIZES = [{ c: 11, ln: 0.91, wd: 0.385, h: [0.9, 2.8], life: [3.2, 5], sp: 1, op: 0.85, am: 0.7 }];
-    const rnd = (a, b) => a + Math.random() * (b - a);
-    const onG = (x, z) => hs.H.inIsland(x, z) && !hs.H.inBunker(x, z);
+      out: Ribbon[] = [];
+    const SIZES: RibbonSize[] = [
+      { c: 11, ln: 0.91, wd: 0.385, h: [0.9, 2.8], life: [3.2, 5], sp: 1, op: 0.85, am: 0.7 },
+    ];
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const onG = (x: number, z: number) => hs.H.inIsland(x, z) && !hs.H.inBunker(x, z);
     const vs =
       'attribute float a;attribute float v;varying float vA;varying float vV;void main(){vA=a;vV=v;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
     const fs =
@@ -451,9 +466,26 @@ export function initScene(hs) {
         l.frustumCulled = false;
         l.renderOrder = 2;
         scene.add(l);
-        const o = { S, g, m, x: 0, z: 0, tr: 0, h: 1, age: 0, life: 1, k: 1, ln: 1, amp: 1, ph: 0, wd: 0.3, cu: 1 };
+        const o: Ribbon = {
+          S,
+          g,
+          m,
+          x: 0,
+          z: 0,
+          tr: 0,
+          h: 1,
+          age: 0,
+          life: 1,
+          k: 1,
+          ln: 1,
+          amp: 1,
+          ph: 0,
+          wd: 0.3,
+          cu: 1,
+          spawn: () => {},
+        };
         out.push(o);
-        o.spawn = function (first) {
+        o.spawn = function (first: boolean) {
           /* each ribbon always starts from its own home spot, on the upwind side and spread across the wind, with +-20% of the island radius of scatter */
           const R = hs.H.Rmax,
             lat = (total > 1 ? si / (total - 1) : 0.5) * 1.6 - 0.8,
@@ -484,13 +516,13 @@ export function initScene(hs) {
         o.spawn(true);
       }
     return {
-      update(dt, t) {
+      update(dt: number) {
         const C = cam.position;
         for (const o of out) {
           o.age += dt;
           if (o.age >= o.life) o.spawn(false);
           o.tr += sp0 * o.k * dt; /* how far the head has travelled along this ribbon's fixed path */
-          const p = o.g.attributes.position.array;
+          const p = buf(o.g);
           let edge = 1;
           for (let k = 0; k < M; k++) {
             /* the S-curve is a fixed path in space and the ribbon slides along it, so every part of the body follows the head */
@@ -504,19 +536,19 @@ export function initScene(hs) {
             cz[k] = z;
             cy[k] = yTop(x, z) + o.h + 0.35 * o.amp * Math.sin(s * f + o.ph + 1.1);
             if (k % 5 === 0 || k === M - 1)
-              edge = Math.min(edge, onG(x, z) ? hs.clamp(hs.H.edgeR(x, z) / 2.5, 0, 1) : 0);
+              edge = Math.min(edge, onG(x, z) ? E.clamp(hs.H.edgeR(x, z) / 2.5, 0, 1) : 0);
           }
           for (let k = 0; k < M; k++) {
             /* width runs across the view so the ribbon never turns edge-on */
             const a = Math.max(0, k - 1),
               b = Math.min(M - 1, k + 1);
-            let tx = cx[b] - cx[a],
+            const tx = cx[b] - cx[a],
               ty = cy[b] - cy[a],
               tz = cz[b] - cz[a];
             const ex = C.x - cx[k],
               ey = C.y - cy[k],
               ez = C.z - cz[k];
-            let nx = ty * ez - tz * ey,
+            const nx = ty * ez - tz * ey,
               ny = tz * ex - tx * ez,
               nz = tx * ey - ty * ex;
             const nl = Math.hypot(nx, ny, nz) || 1;
@@ -529,7 +561,7 @@ export function initScene(hs) {
             p[k * 6 + 4] = cy[k] + ny * hw;
             p[k * 6 + 5] = cz[k] + nz * hw;
           }
-          o.g.attributes.position.needsUpdate = true;
+          touch(o.g);
           o.m.uniforms.uOp.value =
             0.376 * o.S.op * Math.sin((Math.PI * o.age) / o.life) * edge; /* in, then out; gone at the rim */
         }
@@ -538,14 +570,14 @@ export function initScene(hs) {
   })();
   hs.wfxT = 0;
   const pinG = new THREE.Group();
-  hs.flagUpd = null;
+  hs.flagUpd = () => {};
   (function () {
     const y = yTop(hs.H.pin.x, hs.H.pin.z);
     /* the cup: dark hole, a bright rim, and a soft bevel that dips toward it. All of it tilts with the green under the hole. */
-    const R = hs.CUPR,
+    const R = E.CUPR,
       cupG = new THREE.Group(),
       gg = hs.H.grad(hs.H.pin.x, hs.H.pin.z),
-      nrm = new THREE.Vector3(-hs.VE * gg[0], 1, -hs.VE * gg[1]).normalize();
+      nrm = new THREE.Vector3(-VE * gg[0], 1, -VE * gg[1]).normalize();
     cupG.position.set(hs.H.pin.x, y, hs.H.pin.z);
     cupG.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
     const po = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
@@ -599,11 +631,10 @@ export function initScene(hs) {
     const amp = 0.05 + 0.014 * hs.H.wind.mph,
       spd = 2.5 + 0.55 * hs.H.wind.mph,
       base = [0.91, 0.333, 0.231];
-    hs.flagUpd = function (now) {
+    hs.flagUpd = function (now: number) {
       const t = now / 1000;
       for (let i = 0; i <= N; i++) {
-        const u = i / N,
-          x = 1.05 * u;
+        const u = i / N;
         for (let k = 0; k < 2; k++) {
           const yy = k ? 0.6 - 0.3 * u : 0.3 * u,
             ph = u * 6.5 - t * spd + yy * 1.8;
@@ -614,16 +645,14 @@ export function initScene(hs) {
           col.set([base[0] * sh, base[1] * sh, base[2] * sh], i * 6 + k * 3);
         }
       }
-      fg.attributes.position.needsUpdate = true;
-      fg.attributes.color.needsUpdate = true;
+      touch(fg);
+      touch(fg, 'color');
     };
     hs.flagUpd(0);
     scene.add(pinG);
   })();
 
   /* aim marker + landing ring */
-  const mAcc = () =>
-    new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#5fd0e8');
   const aimG = new THREE.Group();
   scene.add(aimG);
   const aimMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false });
@@ -639,7 +668,6 @@ export function initScene(hs) {
   beam.position.y = 1.2;
   beam.renderOrder = 6;
   aimG.add(beam);
-  const ELL = 72;
   const ellGeo = new THREE.BufferGeometry();
   ellGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(ELL * 3), 3));
   const ellMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false });
@@ -685,26 +713,21 @@ export function initScene(hs) {
   bshadow.rotation.x = -Math.PI / 2;
   bshadow.visible = false;
   scene.add(bshadow);
-  const TR = 1600,
-    trGeo = new THREE.BufferGeometry();
+  const trGeo = new THREE.BufferGeometry();
   trGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(TR * 3), 3));
   trGeo.setDrawRange(0, 0);
-  const trail = new THREE.Line(
-    trGeo,
-    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false }),
-  );
+  const trailMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false });
+  const trail = new THREE.Line(trGeo, trailMat);
   trail.renderOrder = 4;
   trail.frustumCulled = false;
   scene.add(trail);
 
-  Object.assign(hs, {
+  return {
     cv,
     renderer,
     scene,
     cam,
     yTop,
-    S,
-    TAU,
     canvas2,
     tex,
     topMesh,
@@ -713,7 +736,6 @@ export function initScene(hs) {
     WFX,
     aimG,
     aimMat,
-    ELL,
     ellGeo,
     ellMat,
     ell,
@@ -721,8 +743,8 @@ export function initScene(hs) {
     ellFill,
     ball,
     bshadow,
-    TR,
     trGeo,
     trail,
-  });
+    trailMat,
+  };
 }

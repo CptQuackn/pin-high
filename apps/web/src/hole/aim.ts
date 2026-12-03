@@ -1,11 +1,10 @@
-/* eslint-disable */
-// @ts-nocheck
 import * as THREE from 'three';
 import * as E from '@pin-high/engine';
+import { type HoleCtx, type AimApi, $, buf, touch, TAU, ELL, MAXSW, MINSW } from './ctx';
 
-export function initAim(hs) {
+export function initAim(hs: HoleCtx): AimApi {
   /* ---------- aim / readouts ---------- */
-  function setAim(x, z) {
+  function setAim(x: number, z: number) {
     hs.state.aim = { x, z };
     refresh();
   }
@@ -45,7 +44,7 @@ export function initAim(hs) {
     depthTest: false,
     side: THREE.DoubleSide,
   });
-  const chevs = [];
+  const chevs: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>[] = [];
   for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(chevGeo, chevMat.clone());
     m.renderOrder = 6;
@@ -56,7 +55,7 @@ export function initAim(hs) {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 64;
-    const x = c.getContext('2d');
+    const x = c.getContext('2d')!;
     x.font = '600 26px "DM Mono",ui-monospace,monospace';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
@@ -72,15 +71,15 @@ export function initAim(hs) {
     srcG.add(sp);
     return sp;
   })();
-  function updSrc(g, a) {
+  function updSrc(g: E.ShotGeom, a: E.Point) {
     srcG.visible = false;
     let dR = 1;
     while (dR < 80 && hs.H.inIsland(a.x - g.ux * dR, a.z - g.uz * dR)) dR += 0.5;
-    const arr = srcGeo.attributes.position.array,
+    const arr = buf(srcGeo),
       D0 = 0.9,
       D1 = dR + 6;
     let ly = hs.yTop(a.x, a.z);
-    const at = (d) => {
+    const at = (d: number) => {
       const x = a.x - g.ux * d,
         z = a.z - g.uz * d;
       if (hs.H.inIsland(x, z)) ly = hs.yTop(x, z);
@@ -92,7 +91,7 @@ export function initAim(hs) {
       arr[3 * i + 1] = p[1];
       arr[3 * i + 2] = p[2];
     }
-    srcGeo.attributes.position.needsUpdate = true;
+    touch(srcGeo);
     srcLine.computeLineDistances();
     chevs.forEach((m, i) => {
       const p = at(Math.max(2, dR - 2.6) - i * 3.6 + 3.6);
@@ -130,7 +129,7 @@ export function initAim(hs) {
   aimLine.frustumCulled = false;
   aimLine.visible = false;
   hs.scene.add(aimLine);
-  function updAimLine(a) {
+  function updAimLine(a: E.Point) {
     const sel = hs.state,
       g = hs.geom(sel, a),
       L = { x: a.x, z: a.z, rx: g.rx, rz: g.rz, ux: g.ux, uz: g.uz },
@@ -163,9 +162,9 @@ export function initAim(hs) {
     _as = new THREE.Vector3();
   function updAimRib() {
     if (!aimLine.visible || !arCount) return;
-    const pos = aimLGeo.attributes.position.array,
-      col = aimLGeo.attributes.color.array,
-      idx = aimLGeo.index.array,
+    const pos = buf(aimLGeo),
+      col = buf(aimLGeo, 'color'),
+      idx = aimLGeo.index!.array as Uint16Array,
       px = (3 * Math.tan((hs.cam.fov * Math.PI) / 360) * 2) / Math.max(1, hs.cv.clientHeight);
     let ic = 0;
     for (let j = 0; j < arCount; j++) {
@@ -210,9 +209,9 @@ export function initAim(hs) {
       }
     }
     aimLGeo.setDrawRange(0, ic);
-    aimLGeo.attributes.position.needsUpdate = true;
-    aimLGeo.attributes.color.needsUpdate = true;
-    aimLGeo.index.needsUpdate = true;
+    touch(aimLGeo);
+    touch(aimLGeo, 'color');
+    aimLGeo.index!.needsUpdate = true;
   }
   function refresh() {
     const a = hs.state.aim,
@@ -222,51 +221,40 @@ export function initAim(hs) {
     hs.aimG.position.set(a.x, y, a.z);
     const sgm = hs.H.grad(a.x, a.z),
       pc = Math.hypot(sgm[0], sgm[1]) * 100;
-    hs.$('sCarry').textContent = Math.round(g.dist * hs.YD) + ' yd';
-    hs.$('sSlope').textContent = pc.toFixed(1) + '%';
-    hs.$('sArrow').style.transform = 'rotate(' + ((Math.atan2(-sgm[0], sgm[1]) * 180) / Math.PI).toFixed(0) + 'deg)';
-    const need = Math.round(g.dist * hs.YD),
-      stock = hs.CLUBS[hs.state.club].y;
-    const note =
-      g.sw0 > hs.MAXSW ? ' &middot; out of reach, lands ' + Math.round(g.dist * hs.YD - stock) + ' yd short' : '';
-    const lg = hs.H.grad(a.x + g.ux * g.still, a.z + g.uz * g.still),
-      lsa = (lg[0] * g.ux + lg[1] * g.uz) * 100;
-    const slNote =
-      Math.abs(lsa) > 0.8
-        ? ' &middot; lands ' +
-          (lsa > 0
-            ? 'into a ' + lsa.toFixed(1) + '% upslope (spin bites)'
-            : 'on a ' + (-lsa).toFixed(1) + '% downslope (releases)')
-        : '';
-    const ft = hs.$('fit');
+    $('sCarry').textContent = Math.round(g.dist * E.YD) + ' yd';
+    $('sSlope').textContent = pc.toFixed(1) + '%';
+    $('sArrow').style.transform = 'rotate(' + ((Math.atan2(-sgm[0], sgm[1]) * 180) / Math.PI).toFixed(0) + 'deg)';
+    const need = Math.round(g.dist * E.YD),
+      stock = E.CLUBS[hs.state.club].y;
+    const ft = $('fit');
     ft.innerHTML =
-      g.sw0 > hs.MAXSW
+      g.sw0 > MAXSW
         ? 'Out of reach: the <em>' +
-          hs.CLUBS[hs.state.club].n +
+          E.CLUBS[hs.state.club].n +
           '</em> carries ' +
           stock +
           ' yd and lands ' +
-          Math.round(g.dist * hs.YD - stock) +
+          Math.round(g.dist * E.YD - stock) +
           ' yd short'
         : '';
     ft.hidden = !ft.innerHTML;
     document.querySelectorAll('.club').forEach((el, i) => {
-      const sw = need / hs.CLUBS[i].y;
-      el.classList.toggle('fits', sw >= hs.MINSW && sw <= hs.MAXSW);
+      const sw = need / E.CLUBS[i].y;
+      el.classList.toggle('fits', sw >= MINSW && sw <= MAXSW);
       el.setAttribute('aria-pressed', String(i === hs.state.club));
     });
     {
-      const rl = hs.$('clubs'),
-        on = document.querySelector('.club[aria-pressed="true"]');
+      const rl = $('clubs'),
+        on = document.querySelector<HTMLElement>('.club[aria-pressed="true"]');
       if (rl && on) rl.scrollLeft = on.offsetLeft - (rl.clientWidth - on.offsetWidth) / 2;
     }
     /* landing ring: where the ball lands on average with this club, 75% of shots inside */
     const cx = a.x + g.ux * g.still,
       cz = a.z + g.uz * g.still,
       k = 1.67,
-      arr = hs.ellGeo.attributes.position.array;
-    for (let i = 0; i < hs.ELL; i++) {
-      const t = (i / hs.ELL) * hs.TAU,
+      arr = buf(hs.ellGeo);
+    for (let i = 0; i < ELL; i++) {
+      const t = (i / ELL) * TAU,
         al = Math.cos(t) * g.sa * k,
         la = Math.sin(t) * g.sl * k,
         x = cx + g.ux * al + g.rx * la,
@@ -275,16 +263,16 @@ export function initAim(hs) {
       arr[i * 3 + 1] = hs.yTop(x, zz) + 0.08;
       arr[i * 3 + 2] = zz;
     }
-    hs.ellGeo.attributes.position.needsUpdate = true;
+    touch(hs.ellGeo);
     {
-      const fa = hs.ellFillGeo.attributes.position.array;
-      fa.set(arr.subarray(0, hs.ELL * 3));
-      fa[hs.ELL * 3] = cx;
-      fa[hs.ELL * 3 + 1] = hs.yTop(cx, cz) + 0.07;
-      fa[hs.ELL * 3 + 2] = cz;
-      hs.ellFillGeo.attributes.position.needsUpdate = true;
+      const fa = buf(hs.ellFillGeo);
+      fa.set(arr.subarray(0, ELL * 3));
+      fa[ELL * 3] = cx;
+      fa[ELL * 3 + 1] = hs.yTop(cx, cz) + 0.07;
+      fa[ELL * 3 + 2] = cz;
+      touch(hs.ellFillGeo);
     }
-    hs.ell.visible = hs.ellFill.visible = hs.SPREAD !== 'off' && hs.state.phase === 'aim';
+    hs.ell.visible = hs.ellFill.visible = hs.state.phase === 'aim';
     bSync(g);
     updSrc(g, a);
     updAimLine(a);
@@ -295,21 +283,21 @@ export function initAim(hs) {
     srcMat.color.copy(c);
     chevs.forEach((m) => m.material.color.copy(c));
     hs.ellMat.color.copy(c);
-    hs.trail.material.color.copy(c);
+    hs.trailMat.color.copy(c);
   }
 
-  function bSync(g) {
-    const n = hs.$('bClubN');
+  function bSync(g: E.ShotGeom) {
+    const n = $('bClubN');
     if (!n) return;
-    const c = hs.CLUBS[hs.state.club],
+    const c = E.CLUBS[hs.state.club],
       s = Math.round(g.swing * 100);
     n.textContent = c.n;
-    const y = hs.$('bClubY');
+    const y = $('bClubY');
     y.textContent = c.y + ' yd \u00b7 ' + s + '%';
-    y.classList.toggle('warn', hs.SPREAD === 'swing' && (s > 104 || s < 88));
-    hs.$('bSpinV').textContent = hs.SPIN[hs.state.spin].n;
-    hs.$('bShapeV').textContent = hs.SHAPE[hs.state.shape].n;
+    y.classList.toggle('warn', s > 104 || s < 88);
+    $('bSpinV').textContent = E.SPIN[hs.state.spin].n;
+    $('bShapeV').textContent = E.SHAPE[hs.state.shape].n;
   }
 
-  Object.assign(hs, { setAim, aimLine, updAimRib, refresh, accentSync });
+  return { setAim, aimLine, updAimRib, refresh, accentSync };
 }

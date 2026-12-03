@@ -13,8 +13,10 @@ scoring), `docs/SOURCES.md` (which numbers are sourced vs invented).
 - `legacy/` the v118 prototype, frozen. It is the reference the engine is tested against. Don't edit it,
   except to keep it building.
 - `apps/web/` Vite + TS client (`@pin-high/web`): menu (layout A), Today's 9, Casual 9, Practice, Settings,
-  round summary. Plays engine rules `V3`. `src/hole/hole.ts` is the 3D hole screen ported from the prototype
-  (untyped, `@ts-nocheck`); everything else is typed. Settings can also change from the in-hole menu. Saves to localStorage under
+  round summary. Plays engine rules `V3`. `src/hole/` is the 3D hole screen ported from the prototype: `hole.ts`
+  builds a shared context (`ctx.ts`) and each module (scene, surface, camera, aim, controls, shot, loop, flow, after)
+  adds its part. Any change there that should not alter gameplay must keep `apps/web/test/parity.cjs` identical to
+  `parity-baseline.json`. Settings can also change from the in-hole menu. Saves to localStorage under
   `pinhigh:v2:`.
 - Planned: `apps/api` (phase 4).
 

@@ -1,9 +1,6 @@
-/* eslint-disable */
-// @ts-nocheck
-import * as THREE from 'three';
-import * as E from '@pin-high/engine';
+import { type HoleCtx, type AfterApi, $ } from './ctx';
 
-export function initAfter(hs) {
+export function initAfter(hs: HoleCtx): Omit<AfterApi, 'toastT'> {
   /* ---------- after the shot ---------- */
   function toResetAim() {
     hs.state.phase = 'aim';
@@ -22,42 +19,42 @@ export function initAfter(hs) {
     hs.cometOff();
     hs.revealTok++;
     hs.paint();
-    hs.$('result').hidden = true;
-    hs.$('wait').hidden = true;
-    hs.$('bReopen').hidden = true;
-    hs.$('pick').hidden = false;
-    hs.$('shoot').disabled = false;
+    $('result').hidden = true;
+    $('wait').hidden = true;
+    $('bReopen').hidden = true;
+    $('pick').hidden = false;
+    $<HTMLButtonElement>('shoot').disabled = false;
     requestAnimationFrame(hs.resize);
     hs.refresh();
   }
-  hs.$('bView').addEventListener('click', () => {
-    hs.$('result').hidden = true;
-    hs.$('bReopen').hidden = false;
+  $('bView').addEventListener('click', () => {
+    $('result').hidden = true;
+    $('bReopen').hidden = false;
   });
-  hs.$('bReopen').addEventListener('click', () => {
-    hs.$('result').hidden = false;
-    hs.$('bReopen').hidden = true;
+  $('bReopen').addEventListener('click', () => {
+    $('result').hidden = false;
+    $('bReopen').hidden = true;
   });
-  hs.$('bAgain').addEventListener('click', () => toResetAim());
-  hs.$('bNew').addEventListener('click', () => {
+  $('bAgain').addEventListener('click', () => toResetAim());
+  $('bNew').addEventListener('click', () => {
     if (hs.opts.onNewHole) hs.opts.onNewHole();
   });
-  hs.$('bNext').addEventListener('click', () => hs.opts.onNext());
-  hs.$('bExit').addEventListener('click', () => hs.opts.onExit());
+  $('bNext').addEventListener('click', () => hs.opts.onNext());
+  $('bExit').addEventListener('click', () => hs.opts.onExit());
   if (hs.custom) {
-    hs.$('bNext').hidden = true;
-    hs.$('bAgain').hidden = false;
-    hs.$('bAgain').className = 'btn pri';
-    hs.$('bNew').hidden = !hs.opts.onNewHole;
-  } else hs.$('bNext').textContent = hs.opts.last ? 'See the round' : 'Next hole';
+    $('bNext').hidden = true;
+    $('bAgain').hidden = false;
+    $('bAgain').className = 'btn pri';
+    $('bNew').hidden = !hs.opts.onNewHole;
+  } else $('bNext').textContent = hs.opts.last ? 'See the round' : 'Next hole';
   hs.toastT = 0;
-  function toast(m) {
-    const t = hs.$('toast');
+  function toast(m: string) {
+    const t = $('toast');
     t.textContent = m;
     t.classList.add('on');
     clearTimeout(hs.toastT);
     hs.toastT = setTimeout(() => t.classList.remove('on'), 1800);
   }
 
-  Object.assign(hs, { toast });
+  return { toast };
 }

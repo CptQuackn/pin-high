@@ -1,9 +1,7 @@
-/* eslint-disable */
-// @ts-nocheck
-import * as THREE from 'three';
 import * as E from '@pin-high/engine';
+import { type HoleCtx, type LoopApi, $, buf, touch, PB, TR } from './ctx';
 
-export function initLoop(hs) {
+export function initLoop(hs: HoleCtx): Omit<LoopApi, 'pendingRes'> {
   /* ---------- animation loop ---------- */
   function stepJob() {
     if (!hs.state.job) return;
@@ -17,11 +15,11 @@ export function initLoop(hs) {
         finishAnalysisWhenReady(r.value);
         return;
       }
-      hs.$('wBarI').style.width = Math.min(96, (r.value / total) * 100) + '%';
+      $('wBarI').style.width = Math.min(96, (r.value / total) * 100) + '%';
     }
   }
   hs.pendingRes = null;
-  function finishAnalysisWhenReady(v) {
+  function finishAnalysisWhenReady(v: E.Analysis) {
     hs.pendingRes = v;
     tryFinish();
   }
@@ -32,15 +30,16 @@ export function initLoop(hs) {
       hs.finishAnalysis(v);
     }
   }
-  function animBall(now) {
+  function animBall(now: number) {
     const a = hs.state.anim;
     if (!a || hs.state.phase === 'aim') return;
     const tt = (now - a.t0) / 1000,
-      gy = (x, z) => hs.yTop(x, z) + 0.22,
-      water = hs.state.outcome.s === 'water',
-      holed = hs.state.outcome.s === 'holed',
+      gy = (x: number, z: number) => hs.yTop(x, z) + 0.22,
+      oc = hs.state.outcome!,
+      water = oc.s === 'water',
+      holed = oc.s === 'holed',
       cnt = a.rec.length / 2 - 1;
-    let x, y, z;
+    let x: number, y: number, z: number;
     if (tt < a.Tf) {
       const t = tt / a.Tf,
         f = hs.flightAt(a, t);
@@ -59,9 +58,9 @@ export function initLoop(hs) {
         hs.impactFx(a);
       }
       const t2 = tt - a.Tf,
-        i = Math.min(cnt, Math.floor((t2 * hs.PB) / 0.016)),
+        i = Math.min(cnt, Math.floor((t2 * PB) / 0.016)),
         rolling = i < cnt,
-        endT = (cnt * 0.016) / hs.PB;
+        endT = (cnt * 0.016) / PB;
       x = a.rec[i * 2];
       z = a.rec[i * 2 + 1];
       if (water && !rolling) {
@@ -85,8 +84,8 @@ export function initLoop(hs) {
           hs.sparkAt(x, gy(x, z), z, 0xffd24d, 46, 5.5);
         }
       } else y = gy(x, z) + hs.hopOffset(t2, a.h0);
-      const n = Math.min(hs.TR - 1, i + 1),
-        arr = hs.trGeo.attributes.position.array;
+      const n = Math.min(TR - 1, i + 1),
+        arr = buf(hs.trGeo);
       for (let q = a.last; q < n; q++) {
         const rx = a.rec[q * 2],
           rz = a.rec[q * 2 + 1];
@@ -95,7 +94,7 @@ export function initLoop(hs) {
         arr[q * 3 + 2] = rz;
       }
       a.last = n;
-      hs.trGeo.attributes.position.needsUpdate = true;
+      touch(hs.trGeo);
       hs.trGeo.setDrawRange(0, n);
       if (!rolling && hs.state.phase !== 'done' && t2 > endT + (water ? 1.6 : holed ? 0.8 : 0.4)) {
         hs.state.phase = 'done';
@@ -111,5 +110,5 @@ export function initLoop(hs) {
     hs.bshadow.material.opacity = water && hgt > 2 && !hs.H.inIsland(x, z) ? 0 : Math.max(0.08, 0.35 - hgt * 0.012);
   }
 
-  Object.assign(hs, { stepJob, animBall });
+  return { stepJob, animBall };
 }

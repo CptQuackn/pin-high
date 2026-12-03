@@ -1,12 +1,11 @@
-/* eslint-disable */
-// @ts-nocheck
 import * as THREE from 'three';
 import * as E from '@pin-high/engine';
+import { type HoleCtx, type CameraApi, $, VE } from './ctx';
 
-export function initCamera(hs) {
+export function initCamera(hs: HoleCtx): CameraApi {
   /* ---------- camera ---------- */
   const cs = { az: 0, pol: 0.95, zoom: 1, azT: 0, polT: 0.95, zoomT: 1 },
-    tgt = new THREE.Vector3(hs.H.vcx, 0.5 * hs.VE, hs.H.vcz);
+    tgt = new THREE.Vector3(hs.H.vcx, 0.5 * VE, hs.H.vcz);
   let fitD = 60,
     viewOff = 0;
   function resize() {
@@ -20,9 +19,9 @@ export function initCamera(hs) {
         k = 2.3;
       fitD = Math.max((vr * k) / (2 * t), (vr * k) / (2 * t * hs.cam.aspect));
     }
-    const top = hs.$('top').getBoundingClientRect().bottom,
-      dock = hs.$('dock').getBoundingClientRect().top;
-    for (const dm of [hs.$('dirM'), hs.$('windM')]) {
+    const top = $('top').getBoundingClientRect().bottom,
+      dock = $('dock').getBoundingClientRect().top;
+    for (const dm of [$('dirM'), $('windM')]) {
       if (w < 700) {
         dm.style.top = 'auto';
         dm.style.bottom = Math.round(h - dock + 6) + 'px';
@@ -31,7 +30,7 @@ export function initCamera(hs) {
         dm.style.bottom = '';
       }
     }
-    const ro = hs.$('readout').getBoundingClientRect();
+    const ro = $('readout').getBoundingClientRect();
     const freeTop = w < 700 ? ro.bottom : top,
       freeBot = dock > 0 ? dock : h;
     viewOff = h / 2 - (freeTop + freeBot) / 2;
@@ -50,8 +49,8 @@ export function initCamera(hs) {
     );
     hs.cam.lookAt(tgt);
   }
-  const ptrs = new Map();
-  let drag = null,
+  const ptrs = new Map<number, { x: number; y: number }>();
+  let drag: { t: number; moved: number } | null = null,
     pinchD = 0;
   const ray = new THREE.Raycaster();
   hs.cv.addEventListener('pointerdown', (e) => {
@@ -72,7 +71,7 @@ export function initCamera(hs) {
       const [a, b] = [...ptrs.values()],
         dd = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchD) {
-        cs.zoomT = hs.clamp((cs.zoomT * pinchD) / dd, 0.5, 1.5);
+        cs.zoomT = E.clamp((cs.zoomT * pinchD) / dd, 0.5, 1.5);
         cs.zoom = cs.zoomT;
       }
       pinchD = dd;
@@ -82,13 +81,13 @@ export function initCamera(hs) {
       drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.moved > 6) {
         cs.azT -= dx * 0.006;
-        cs.polT = hs.clamp(cs.polT - dy * 0.005, 0.15, 1.38);
+        cs.polT = E.clamp(cs.polT - dy * 0.005, 0.15, 1.38);
         cs.az = cs.azT;
         cs.pol = cs.polT;
       }
     }
   });
-  function endPtr(e) {
+  function endPtr(e: PointerEvent) {
     const was = ptrs.has(e.pointerId);
     ptrs.delete(e.pointerId);
     if (was && drag && ptrs.size === 0 && drag.moved <= 6 && performance.now() - drag.t < 600 && e.type === 'pointerup')
@@ -102,20 +101,20 @@ export function initCamera(hs) {
     'wheel',
     (e) => {
       e.preventDefault();
-      cs.zoomT = hs.clamp(cs.zoomT * (1 + Math.sign(e.deltaY) * 0.08), 0.5, 1.5);
+      cs.zoomT = E.clamp(cs.zoomT * (1 + Math.sign(e.deltaY) * 0.08), 0.5, 1.5);
     },
     { passive: false },
   );
-  function pickAt(cx, cy) {
+  function pickAt(cx: number, cy: number) {
     if (hs.state.phase !== 'aim') return;
     const r = hs.cv.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), hs.cam);
     const hit = ray.intersectObject(hs.topMesh, false)[0];
     if (hit) {
       hs.setAim(hit.point.x, hit.point.z);
-      hs.$('hint').classList.add('gone');
+      $('hint').classList.add('gone');
     }
   }
 
-  Object.assign(hs, { cs, resize, updCam });
+  return { cs, resize, updCam };
 }

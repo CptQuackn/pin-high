@@ -1,10 +1,19 @@
-/* eslint-disable */
-// @ts-nocheck
 import * as THREE from 'three';
 import * as E from '@pin-high/engine';
+import { type HoleCtx, type FlowApi, $ } from './ctx';
 
-export function initFlow(hs) {
+export function initFlow(hs: HoleCtx): FlowApi {
   /* ---------- slope flow blobs (travel downhill along grid lines) ---------- */
+  /** One flow blob: it slides along a grid line (ax 0: along x, 1: along z) toward lower ground. */
+  interface Blob {
+    ax: number;
+    line: number;
+    a: number;
+    age: number;
+    life: number;
+    dir: number;
+    dead?: boolean;
+  }
   const FLOW = (function () {
     const NP = 230,
       LEN = 0.95,
@@ -13,13 +22,13 @@ export function initFlow(hs) {
       uvs = new Float32Array(NP * 8),
       al = new Float32Array(NP * 4),
       col = new Float32Array(NP * 12),
-      ix = [];
+      ix: number[] = [];
     for (let i = 0; i < NP; i++) {
       const o = i * 4;
       uvs.set([-1, -1, 1, -1, 1, 1, -1, 1], i * 8);
       ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
-    const P = [];
+    const P: Blob[] = [];
     let seed = 7;
     const rnd = () => {
       seed = (seed * 16807) % 2147483647;
@@ -47,14 +56,14 @@ export function initFlow(hs) {
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
     hs.scene.add(mesh);
-    function spawn(q) {
+    function spawn(q: Blob) {
       for (let t = 0; t < 12; t++) {
         const ax = rnd() < 0.5 ? 0 : 1,
           line = Math.round(((rnd() * 2 - 1) * hs.H.Rmax) / hs.GSP) * hs.GSP,
           along = (rnd() * 2 - 1) * hs.H.Rmax;
         const x = ax ? line : along,
           z = ax ? along : line;
-        if (!hs.H.inIsland(x, z) || hs.H.edgeR(x, z) < hs.CW || hs.H.inBunker(x, z)) continue;
+        if (!hs.H.inIsland(x, z) || hs.H.edgeR(x, z) < E.CW || hs.H.inBunker(x, z)) continue;
         q.ax = ax;
         q.line = line;
         q.a = along;
@@ -72,18 +81,18 @@ export function initFlow(hs) {
       q.dead = true;
     }
     for (let i = 0; i < NP; i++) {
-      const q = {};
+      const q = {} as Blob;
       spawn(q);
       q.age = rnd() * q.life;
       P.push(q);
     }
     let last = 0;
-    const pt = (q, al_, off) => {
+    const pt = (q: Blob, al_: number, off: number) => {
       const x = q.ax ? q.line + off : al_,
         z = q.ax ? al_ : q.line + off;
       return [x, hs.yTop(x, z) + 0.04, z];
     };
-    function update(now) {
+    function update(now: number) {
       const dt = Math.min(0.05, (now - last) / 1000 || 0);
       last = now;
       mesh.visible = hs.state.slope && !hs.state.showHeat;
@@ -100,7 +109,7 @@ export function initFlow(hs) {
         if (Math.abs(gc) > 1e-4) q.dir = -Math.sign(gc);
         q.a +=
           q.dir *
-          (0.2 + 2.0 * Math.pow(hs.clamp((gm * 100) / 6, 0, 1), 1.1)) *
+          (0.2 + 2.0 * Math.pow(E.clamp((gm * 100) / 6, 0, 1), 1.1)) *
           (hs.state.acc ? 0.25 + 1.5 * (q.age / q.life) : 1) *
           dt;
         const nx = q.ax ? q.line : q.a,
@@ -108,7 +117,7 @@ export function initFlow(hs) {
           u = q.age / q.life;
         const tl0 = q.ax ? [q.line, q.a - (q.dir * LEN) / 2] : [q.a - (q.dir * LEN) / 2, q.line],
           hd0 = q.ax ? [q.line, q.a + (q.dir * LEN) / 2] : [q.a + (q.dir * LEN) / 2, q.line],
-          M2 = hs.CW + 0.35;
+          M2 = E.CW + 0.35;
         const ok =
           hs.H.inIsland(nx, nz) &&
           hs.H.edgeR(nx, nz) > M2 &&
@@ -117,9 +126,9 @@ export function initFlow(hs) {
           hs.H.edgeR(tl0[0], tl0[1]) > M2 &&
           hs.H.inIsland(hd0[0], hd0[1]) &&
           hs.H.edgeR(hd0[0], hd0[1]) > M2;
-        const tc = hs.slopeTint(hs.clamp((gm * 100) / 6, 0, 1)),
+        const tc = hs.slopeTint(E.clamp((gm * 100) / 6, 0, 1)),
           fade = Math.sin(Math.PI * u),
-          vis = hs.clamp((Math.abs(gc) * 100 - 0.25) / 0.9, 0, 1);
+          vis = E.clamp((Math.abs(gc) * 100 - 0.25) / 0.9, 0, 1);
         const tl = q.a - (q.dir * LEN) / 2,
           hd = q.a + (q.dir * LEN) / 2,
           w = WID / 2;
@@ -129,9 +138,9 @@ export function initFlow(hs) {
           pos[o] = v[k][0];
           pos[o + 1] = v[k][1];
           pos[o + 2] = v[k][2];
-          col[o] = hs.lerp(tc[0], 255, 0.45) / 255;
-          col[o + 1] = hs.lerp(tc[1], 255, 0.45) / 255;
-          col[o + 2] = hs.lerp(tc[2], 255, 0.45) / 255;
+          col[o] = E.lerp(tc[0], 255, 0.45) / 255;
+          col[o + 1] = E.lerp(tc[1], 255, 0.45) / 255;
+          col[o + 2] = E.lerp(tc[2], 255, 0.45) / 255;
           al[i * 4 + k] = ok ? fade * vis * 0.95 : 0;
         }
       }
@@ -140,11 +149,11 @@ export function initFlow(hs) {
     return { update };
   })();
 
-  const dirM = hs.$('dirM'),
-    dirA = hs.$('dirA'),
+  const dirM = $('dirM'),
+    dirA = $('dirA'),
     _v = new THREE.Vector3();
-  const windM = hs.$('windM'),
-    windA = hs.$('windA');
+  const windM = $('windM'),
+    windA = $('windA');
   function updDir() {
     const show = hs.state.phase === 'aim';
     dirM.hidden = !show;
@@ -169,7 +178,7 @@ export function initFlow(hs) {
       'rotate(' + ((Math.atan2(_v.x - wx0, _v.y - wy0) * 180) / Math.PI).toFixed(1) + ')',
     );
   }
-  function frame(now) {
+  function frame(now: number) {
     if (!hs.alive) return;
     requestAnimationFrame(frame);
     hs.updCam();
@@ -195,5 +204,5 @@ export function initFlow(hs) {
   }
   let fxT = 0;
 
-  Object.assign(hs, { frame });
+  return { frame };
 }

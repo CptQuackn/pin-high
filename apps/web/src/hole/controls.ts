@@ -1,19 +1,18 @@
-/* eslint-disable */
-// @ts-nocheck
-import * as THREE from 'three';
 import * as E from '@pin-high/engine';
+import type { Hand, Theme } from '../settings';
+import { type HoleCtx, $ } from './ctx';
 
-export function initControls(hs) {
+export function initControls(hs: HoleCtx): void {
   /* ---------- controls ---------- */
   /* shape buttons run left to right by how the ball bends on screen, so a lefty's row is mirrored */
   function mkShape() {
-    const el = hs.$('segShape');
+    const el = $('segShape');
     el.innerHTML = '';
-    const order = hs.SHAPE.map((_, i) => i);
+    const order = E.SHAPE.map((_, i) => i);
     if (hs.HAND === 'L') order.reverse();
     order.forEach((i) => {
       const b = document.createElement('button');
-      b.textContent = hs.SHAPE[i].n;
+      b.textContent = E.SHAPE[i].n;
       b.setAttribute('aria-pressed', String(hs.state.shape === i));
       b.addEventListener('click', () => {
         if (hs.state.phase !== 'aim') return;
@@ -26,8 +25,8 @@ export function initControls(hs) {
   }
   /* menu: handedness, vibration, theme, grid and back to the main menu. Changes are saved to Settings. */
   (function () {
-    const m = hs.$('menu'),
-      b = hs.$('menuB');
+    const m = $('menu'),
+      b = $('menuB');
     const close = () => {
       m.hidden = true;
       b.setAttribute('aria-expanded', 'false');
@@ -38,21 +37,23 @@ export function initControls(hs) {
       b.setAttribute('aria-expanded', String(!m.hidden));
     });
     hs.on(document, 'pointerdown', (e) => {
-      if (!m.hidden && !m.contains(e.target) && e.target !== b && !b.contains(e.target)) close();
+      const t = e.target as Node | null;
+      if (!m.hidden && !m.contains(t) && t !== b && !b.contains(t)) close();
     });
     hs.on(document, 'keydown', (e) => {
-      if (e.key === 'Escape') close();
+      if ((e as KeyboardEvent).key === 'Escape') close();
     });
   })();
   {
-    const press = (id, v) =>
-      [...hs.$(id).children].forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === v)));
+    const press = (id: string, v: string) =>
+      [...$(id).children].forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === v)));
     press('segHand', hs.HAND);
     press('segTheme', hs.opts.theme || 'auto');
-    hs.$('tgVib').setAttribute('aria-pressed', String(hs.opts.vibrate !== false)); /* SFX is declared further down */
+    $('tgVib').setAttribute('aria-pressed', String(hs.opts.vibrate !== false)); /* SFX is declared further down */
     /* handedness mirrors draws and fades, so it can only change before the shot */
-    hs.$('segHand').addEventListener('click', (e) => {
-      const v = e.target.dataset && e.target.dataset.v;
+    const pick = (e: Event) => (e.target as HTMLElement).dataset?.v;
+    $('segHand').addEventListener('click', (e) => {
+      const v = pick(e) as Hand | undefined;
       if (!v || v === hs.HAND) return;
       if (hs.state.phase !== 'aim') {
         hs.toast('Change hands before the shot');
@@ -64,21 +65,21 @@ export function initControls(hs) {
       hs.refresh();
       hs.opts.onSettings({ hand: v });
     });
-    hs.$('tgVib').addEventListener('click', () => {
+    $('tgVib').addEventListener('click', () => {
       hs.SFX.set(!hs.SFX.on);
-      hs.$('tgVib').setAttribute('aria-pressed', String(hs.SFX.on));
+      $('tgVib').setAttribute('aria-pressed', String(hs.SFX.on));
       if (hs.SFX.on) hs.buzz(20);
       hs.opts.onSettings({ vibrate: hs.SFX.on });
     });
-    hs.$('segTheme').addEventListener('click', (e) => {
-      const v = e.target.dataset && e.target.dataset.v;
+    $('segTheme').addEventListener('click', (e) => {
+      const v = pick(e) as Theme | undefined;
       if (!v) return;
       press('segTheme', v);
       hs.opts.onSettings({ theme: v });
     });
   }
-  function mkSeg(id, items, key) {
-    const el = hs.$(id);
+  function mkSeg(id: string, items: readonly { n: string }[], key: 'spin' | 'shape') {
+    const el = $(id);
     el.innerHTML = '';
     items.forEach((it, i) => {
       const b = document.createElement('button');
@@ -94,8 +95,8 @@ export function initControls(hs) {
     });
   }
   (function () {
-    const rail = hs.$('clubs');
-    hs.CLUBS.forEach((c, i) => {
+    const rail = $('clubs');
+    E.CLUBS.forEach((c, i) => {
       const b = document.createElement('button');
       b.className = 'club';
       b.innerHTML = '<b>' + c.n + '</b><span>' + c.y + ' yd</span>';
@@ -106,28 +107,26 @@ export function initControls(hs) {
       });
       rail.appendChild(b);
     });
-    mkSeg('segSpin', hs.SPIN, 'spin');
+    mkSeg('segSpin', E.SPIN, 'spin');
     mkShape();
   })();
-  function setTog(id, key, fn) {
-    hs.$(id).addEventListener('click', () => {
+  function setTog(id: string, key: 'slope' | 'acc' | 'showHeat', fn?: () => void) {
+    $(id).addEventListener('click', () => {
       hs.state[key] = !hs.state[key];
-      hs.$(id).setAttribute('aria-pressed', String(hs.state[key]));
+      $(id).setAttribute('aria-pressed', String(hs.state[key]));
       hs.paint();
       if (fn) fn();
     });
   }
   setTog('tgSlope', 'slope');
-  hs.$('vApproach').addEventListener('click', () => {
+  $('vApproach').addEventListener('click', () => {
     hs.cs.azT = 0;
     hs.cs.polT = 0.95;
     hs.cs.zoomT = 1;
   });
-  hs.$('vTop').addEventListener('click', () => {
+  $('vTop').addEventListener('click', () => {
     hs.cs.azT = 0;
     hs.cs.polT = 0.17;
     hs.cs.zoomT = 0.92;
   });
-
-  Object.assign(hs, {});
 }
