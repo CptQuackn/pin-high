@@ -293,9 +293,9 @@ export function initAim(hs: HoleCtx): AimApi {
       s = Math.round(g.swing * 100);
     n.textContent = c.n;
     const y = $('bClubY');
-    /* the swing % includes the wind, so it is a practice aid only */
-    y.textContent = hs.assist ? c.y + ' yd \u00b7 ' + s + '%' : c.y + ' yd';
-    y.classList.toggle('warn', hs.assist && (s > 104 || s < 88));
+    /* g is viewGeom: with the wind in practice, in still air in scored rounds */
+    y.textContent = c.y + ' yd \u00b7 ' + s + '%';
+    y.classList.toggle('warn', s > 104 || s < 88);
     $('bSpinV').textContent = E.SPIN[hs.state.spin].n;
     $('bShapeV').textContent = E.SHAPE[hs.state.shape].n;
   }
