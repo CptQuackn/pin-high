@@ -97,6 +97,13 @@ export interface Core {
   custom: boolean;
   dateLabel: string;
   geom(sel: Selection, aim: Point): ShotGeom;
+  /**
+   * Practice only: the aim readouts (swing %, landing ring, aim line, club fit, default club) include the wind.
+   * In scored rounds they are drawn as if there were no wind, so reading the wind is the player's job.
+   */
+  assist: boolean;
+  /** The geometry the aim readouts draw: geom() with assist, the same shot in still air without. */
+  viewGeom(sel: Selection, aim: Point): ShotGeom;
   outcomeAt(sel: Selection, L: Landing, rec: number[]): Outcome;
   evOf(o: Outcome): number;
   analyze(sel: Selection, aim: Point): Generator<number, Analysis, void>;
