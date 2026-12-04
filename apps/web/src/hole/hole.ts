@@ -136,7 +136,7 @@ export function mountHole(opts: HoleOptions): HoleScreen {
       /* the shot was already taken: show where it finished and score it */
       const p = opts.pending;
       hs.replayShot(p.sel, p.aim, { g1: p.g1, g2: p.g2 });
-      state.job = hs.analyze(p.sel, p.aim);
+      hs.startJob(p.sel, p.aim);
       $('pick').hidden = true;
       $<HTMLButtonElement>('shoot').disabled = true;
       hs.beginResultUI();

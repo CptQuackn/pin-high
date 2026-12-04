@@ -75,10 +75,17 @@ export interface HoleState {
   anim: Anim | null;
   outcome: Outcome | null;
   result: HoleResultState | null;
-  job: Generator<number, Analysis, void> | null;
+  /** The best-shot analysis running for the shot taken. */
+  job: AnalysisJob | null;
   /** The selection and aim of the shot taken (set at the strike). */
   sel?: Shot['sel'];
   aimShot?: Point;
+}
+
+/** A running analysis: in a worker, or stepped on the main thread (gen) where workers are unavailable. */
+export interface AnalysisJob {
+  gen?: Generator<number, Analysis, void>;
+  cancel(): void;
 }
 
 /** Everything mountHole() sets up before the modules. */
@@ -208,6 +215,9 @@ export interface ShotApi {
 }
 
 export interface LoopApi {
+  /** Starts the analysis of a shot; its result goes to finishAnalysis once the ball has stopped. */
+  startJob(sel: Selection, aim: Point): void;
+  /** Steps a main-thread analysis (worker fallback) within a frame budget. */
   stepJob(): void;
   animBall(now: number): void;
   /** A finished analysis waiting for the ball to stop. */

@@ -6,6 +6,7 @@ export function initAfter(hs: HoleCtx): Omit<AfterApi, 'toastT'> {
     hs.state.phase = 'aim';
     hs.state.anim = null;
     hs.state.result = null;
+    hs.state.job?.cancel();
     hs.state.job = null;
     hs.pendingRes = null;
     hs.state.showHeat = false;
