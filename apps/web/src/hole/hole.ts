@@ -40,6 +40,9 @@ export function mountHole(opts: HoleOptions): HoleScreen {
   };
 
   const H = E.makeHole(opts.key);
+  /* the same hole in still air, for the readouts of scored rounds */
+  const calmH: E.Hole = { ...H, wind: { ...H.wind, mph: 0 } };
+  const assist = opts.mode === 'practice';
   const state: HoleState = {
     club: 2,
     spin: 1,
@@ -68,6 +71,9 @@ export function mountHole(opts: HoleOptions): HoleScreen {
     custom: opts.mode === 'practice' /* practice: replay the hole and see the best shot */,
     dateLabel: opts.label,
     geom: (sel, aim) => E.geom(hs.H, withHand(sel), aim, RULES),
+    assist,
+    viewGeom: (sel, aim) =>
+      assist ? E.geom(hs.H, withHand(sel), aim, RULES) : E.geom(calmH, withHand(sel), aim, RULES),
     outcomeAt: (sel, L, rec) => E.outcomeAt(hs.H, withHand(sel), L, rec, false, RULES),
     evOf: (o) => E.evOf(hs.H, o, RULES),
     analyze: (sel, aim) => E.analyze(hs.H, withHand(sel), aim, { rules: RULES }),
@@ -96,7 +102,8 @@ export function mountHole(opts: HoleOptions): HoleScreen {
   }
   $('modeChip').textContent = opts.chip;
   (function init() {
-    /* default club: the one that needs a comfortable swing to the pin, so the first shot is playable */
+    /* practice: start on the club that needs a comfortable swing to the pin, so the first shot is playable.
+       Scored rounds start on the middle of the bag: choosing the club is part of the decision. */
     const need = hs.geom({ club: 0, spin: 1, shape: E.NEU }, state.aim).dist * E.YD;
     let bi = 0,
       bd = 1e9;
@@ -107,7 +114,7 @@ export function mountHole(opts: HoleOptions): HoleScreen {
         bi = i;
       }
     });
-    state.club = bi;
+    state.club = assist ? bi : Math.floor(E.CLUBS.length / 2);
     on(window, 'resize', hs.resize);
     {
       const ro = new ResizeObserver(hs.resize);
@@ -129,7 +136,7 @@ export function mountHole(opts: HoleOptions): HoleScreen {
       /* the shot was already taken: show where it finished and score it */
       const p = opts.pending;
       hs.replayShot(p.sel, p.aim, { g1: p.g1, g2: p.g2 });
-      state.job = hs.analyze(p.sel, p.aim);
+      hs.startJob(p.sel, p.aim);
       $('pick').hidden = true;
       $<HTMLButtonElement>('shoot').disabled = true;
       hs.beginResultUI();

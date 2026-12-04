@@ -1,21 +1,74 @@
 import * as E from '@pin-high/engine';
 import { type HoleCtx, type LoopApi, $, buf, touch, PB, TR } from './ctx';
+import type { AnalyzeReply, AnalyzeRequest } from './analyze.worker';
 
 export function initLoop(hs: HoleCtx): Omit<LoopApi, 'pendingRes'> {
   /* ---------- animation loop ---------- */
+  const total = (Math.PI * hs.H.R * hs.H.R) / 3.24;
+  const progress = (n: number) => {
+    $('wBarI').style.width = Math.min(96, (n / total) * 100) + '%';
+  };
+  /* One analysis step can take a second or more (V3 simulates putts), so on the main thread it would freeze the
+     ball flight. It runs in a worker; the generator on the main thread is only a fallback. */
+  let worker: Worker | null = null,
+    noWorker = false;
+  hs.offs.push(() => worker?.terminate());
+  function startJob(sel: E.Selection, aim: E.Point) {
+    hs.state.job?.cancel();
+    /* only the selection's own fields: callers may pass the whole state */
+    const plain: E.Selection = { club: sel.club, spin: sel.spin, shape: sel.shape, hand: sel.hand ?? hs.HAND };
+    if (!noWorker) {
+      try {
+        worker ??= new Worker(new URL('./analyze.worker.ts', import.meta.url), { type: 'module' });
+      } catch {
+        noWorker = true;
+      }
+    }
+    if (!worker || noWorker) {
+      const gen = hs.analyze(sel, aim);
+      hs.state.job = { gen, cancel() {} };
+      return;
+    }
+    const w = worker;
+    let live = true;
+    const job = {
+      cancel() {
+        live = false;
+      },
+    };
+    hs.state.job = job;
+    w.onmessage = (e: MessageEvent<AnalyzeReply>) => {
+      if (!live || hs.state.job !== job) return;
+      const d = e.data;
+      if ('p' in d) progress(d.p);
+      else {
+        hs.state.job = null;
+        finishAnalysisWhenReady(d.done);
+      }
+    };
+    w.onerror = (ev) => {
+      /* the worker could not load (e.g. blocked by the host): fall back to the main thread */
+      ev.preventDefault();
+      w.terminate();
+      worker = null;
+      noWorker = true;
+      if (live && hs.state.job === job) hs.state.job = { gen: hs.analyze(sel, aim), cancel() {} };
+    };
+    w.postMessage({ key: hs.opts.key, sel: plain, aim: { x: aim.x, z: aim.z } } satisfies AnalyzeRequest);
+  }
   function stepJob() {
-    if (!hs.state.job) return;
+    const gen = hs.state.job?.gen;
+    if (!gen) return;
     const t0 = performance.now(),
-      total = (Math.PI * hs.H.R * hs.H.R) / 3.24,
       budget = hs.state.phase === 'done' ? 24 : 7;
     while (performance.now() - t0 < budget) {
-      const r = hs.state.job.next();
+      const r = gen.next();
       if (r.done) {
         hs.state.job = null;
         finishAnalysisWhenReady(r.value);
         return;
       }
-      $('wBarI').style.width = Math.min(96, (r.value / total) * 100) + '%';
+      progress(r.value);
     }
   }
   hs.pendingRes = null;
@@ -110,5 +163,5 @@ export function initLoop(hs: HoleCtx): Omit<LoopApi, 'pendingRes'> {
     hs.bshadow.material.opacity = water && hgt > 2 && !hs.H.inIsland(x, z) ? 0 : Math.max(0.08, 0.35 - hgt * 0.012);
   }
 
-  return { stepJob, animBall };
+  return { startJob, stepJob, animBall };
 }

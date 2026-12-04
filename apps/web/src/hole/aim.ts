@@ -131,7 +131,7 @@ export function initAim(hs: HoleCtx): AimApi {
   hs.scene.add(aimLine);
   function updAimLine(a: E.Point) {
     const sel = hs.state,
-      g = hs.geom(sel, a),
+      g = hs.viewGeom(sel, a),
       L = { x: a.x, z: a.z, rx: g.rx, rz: g.rz, ux: g.ux, uz: g.uz },
       S0 = { x: hs.H.P.x, z: hs.H.P.z },
       fa = Object.assign({ S0, L }, hs.flightParams(sel, g, L, S0));
@@ -216,7 +216,7 @@ export function initAim(hs: HoleCtx): AimApi {
   function refresh() {
     const a = hs.state.aim,
       sel = hs.state,
-      g = hs.geom(sel, a);
+      g = hs.viewGeom(sel, a);
     const y = hs.yTop(a.x, a.z) + 0.05;
     hs.aimG.position.set(a.x, y, a.z);
     const sgm = hs.H.grad(a.x, a.z),
@@ -240,7 +240,7 @@ export function initAim(hs: HoleCtx): AimApi {
     ft.hidden = !ft.innerHTML;
     document.querySelectorAll('.club').forEach((el, i) => {
       const sw = need / E.CLUBS[i].y;
-      el.classList.toggle('fits', sw >= MINSW && sw <= MAXSW);
+      el.classList.toggle('fits', hs.assist && sw >= MINSW && sw <= MAXSW);
       el.setAttribute('aria-pressed', String(i === hs.state.club));
     });
     {
@@ -293,6 +293,7 @@ export function initAim(hs: HoleCtx): AimApi {
       s = Math.round(g.swing * 100);
     n.textContent = c.n;
     const y = $('bClubY');
+    /* g is viewGeom: with the wind in practice, in still air in scored rounds */
     y.textContent = c.y + ' yd \u00b7 ' + s + '%';
     y.classList.toggle('warn', s > 104 || s < 88);
     $('bSpinV').textContent = E.SPIN[hs.state.spin].n;

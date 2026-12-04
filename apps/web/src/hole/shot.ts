@@ -527,7 +527,7 @@ export function initShot(hs: HoleCtx): Omit<ShotApi, 'revealTok'> {
     hs.trGeo.setDrawRange(0, 0);
     hs.ball.visible = true;
     hs.bshadow.visible = true;
-    hs.state.job = hs.analyze(sel, aim);
+    hs.startJob(sel, aim);
     hs.state.result = null;
     hs.state.heat = null;
     hs.state.showHeat = false;
